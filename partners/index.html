@@ -68,6 +68,7 @@ code{font:13px ui-monospace,Menlo,monospace;background:var(--pn);padding:2px 5px
   <section id="v-partners" hidden></section>
   <section id="v-recon" hidden></section>
   <section id="v-adv" hidden></section>
+  <section id="v-team" hidden></section>
   <section id="v-mine" hidden></section>
 </main>
 </div>
@@ -83,7 +84,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const m$=v=>"$"+(+v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const n=v=>(+v||0).toLocaleString("en-US");
 const iso=d=>d.toISOString().slice(0,10);
-let role=null, view=null, offers=[], partners=[], advertisers=[];
+let role=null, view=null, offers=[], partners=[], advertisers=[], team=[], myEmail="";
 const open=new Set();
 
 function setRange(days){const e=new Date(),s=new Date();if(days===1){e.setDate(e.getDate()-1);s.setDate(s.getDate()-1)}else if(days>1)s.setDate(s.getDate()-(days-1));$("d1").value=iso(s);$("d2").value=iso(e);load()}
@@ -96,11 +97,12 @@ $("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
 async function boot(){
   const {data:{session}}=await sb.auth.getSession();
   if(!session){$("login").hidden=false;return}
-  $("app").hidden=false;$("who").textContent=session.user.email;
+  $("app").hidden=false;$("who").textContent=session.user.email;myEmail=(session.user.email||"").toLowerCase();
   const {data:adm}=await sb.from("admins").select("user_id").eq("user_id",session.user.id);
-  if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];}
+  if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];await loadTeam();}
+  else if((await sb.from("managers").select("user_id").eq("user_id",session.user.id)).data?.length){role="manager";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];$("who").textContent=session.user.email+" · account manager";}
   else{const {data:me}=await sb.rpc("my_partner");if(me&&me.length){role="partner";$("who").textContent=me[0].name+" · "+me[0].id}else{$("v-report").innerHTML=`<h1>Account not set up yet</h1><p class="mut">Ask Intent Calls to link your email to a partner account.</p>`;$("datebar").hidden=true;return}}
-  const tabs=role==="admin"?[["report","Report"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"]]:[["mine","My earnings"]];
+  const tabs=role==="admin"?[["report","Report"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["team","Team"]]:role==="manager"?[["report","My partners"],["links","Offers & links"],["partners","Partners"]]:[["mine","My earnings"]];
   $("nav").innerHTML=tabs.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join("");
   addEventListener("hashchange",route);setRange(7);route();
 }
@@ -110,7 +112,7 @@ function route(){const h=location.hash.slice(1);const ok=[...$("nav").querySelec
 async function loadPartners(){const r=await sb.from("partners").select("*").order("id");partners=r.data||[]}
 
 async function load(){if(!view||!$("d1").value)return;
-  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine()}
+  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView()}
 
 /* ---------- admin report ---------- */
 async function report(){
@@ -193,10 +195,23 @@ async function advView(){const el=$("v-adv");
 
 /* ---------- partners ---------- */
 async function partnersView(){await loadPartners();const el=$("v-partners");
-  el.innerHTML=`<h1>Partners</h1><div class="card"><div class="bar" style="margin:0"><label>Partner ID<input id="pi" placeholder="P001"></label><label>Name<input id="pn" placeholder="Jane Smith"></label><label>Company<input id="pc" placeholder="Acme Media LLC"></label><label>Login email<input id="pe" type="email" placeholder="them@acme.com"></label><label>Margin %<input id="pm" class="num" type="number" placeholder="def"></label><button id="padd">Add partner</button><span id="pmsg" class="msg"></span></div></div>
-  <div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Company</th><th>Login email</th><th>Margin</th><th>Login linked</th></tr></thead><tbody>${partners.map(p=>`<tr><td><b>${esc(p.id)}</b></td><td>${esc(p.name)}</td><td>${esc(p.company||"")}</td><td>${esc(p.email||"")}</td><td>${p.margin_pct??"default"}${p.margin_pct!=null?"%":""}</td><td>${p.user_id?"yes":"after first sign-in"}</td></tr>`).join("")}</tbody></table></div>
+  el.innerHTML=`<h1>Partners</h1><div class="card"><div class="bar" style="margin:0"><label>Partner ID<input id="pi" placeholder="P001"></label><label>Name<input id="pn" placeholder="Jane Smith"></label><label>Company<input id="pc" placeholder="Acme Media LLC"></label><label>Login email<input id="pe" type="email" placeholder="them@acme.com"></label><label>Margin %<input id="pm" class="num" type="number" placeholder="def"></label>${role==="admin"?`<label>Account manager<select id="pam"><option value="">— none —</option>${team.map(t=>`<option value="${esc(t.email)}">${esc(t.name||t.email)}</option>`).join("")}</select></label>`:""}<button id="padd">Add partner</button><span id="pmsg" class="msg"></span></div></div>
+  <div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Company</th><th>Login email</th><th>Margin</th><th>Account manager</th><th>Login linked</th></tr></thead><tbody>${partners.map(p=>`<tr><td><b>${esc(p.id)}</b></td><td>${esc(p.name)}</td><td>${esc(p.company||"")}</td><td>${esc(p.email||"")}</td><td>${p.margin_pct??"default"}${p.margin_pct!=null?"%":""}</td><td>${role==="admin"?`<select data-am="${esc(p.id)}"><option value="">— none —</option>${team.map(t=>`<option value="${esc(t.email)}" ${t.email===p.account_manager?"selected":""}>${esc(t.name||t.email)}</option>`).join("")}</select>`:esc(p.account_manager||"")}</td><td>${p.user_id?"yes":"after first sign-in"}</td></tr>`).join("")}</tbody></table></div>
   <p class="mut" style="font-size:13px">Send the partner this page's address. They sign in with the email above and see only their own earnings.</p>`;
-  $("padd").onclick=async()=>{const r=await sb.from("partners").insert({id:$("pi").value.trim().toUpperCase(),name:$("pn").value.trim(),company:$("pc").value.trim()||null,email:$("pe").value.trim()||null,margin_pct:$("pm").value===""?null:+$("pm").value});$("pmsg").textContent=r.error?r.error.message:"Added.";if(!r.error)partnersView()};}
+  $("padd").onclick=async()=>{const r=await sb.from("partners").insert({id:$("pi").value.trim().toUpperCase(),name:$("pn").value.trim(),company:$("pc").value.trim()||null,email:$("pe").value.trim()||null,margin_pct:$("pm").value===""?null:+$("pm").value,account_manager:role==="manager"?myEmail:($("pam").value||null)});$("pmsg").textContent=r.error?r.error.message:"Added.";if(!r.error)partnersView()};
+  el.querySelectorAll("[data-am]").forEach(s=>s.onchange=async()=>{await sb.from("partners").update({account_manager:s.value||null}).eq("id",s.dataset.am)});}
+async function loadTeam(){const r=await sb.from("team").select("*").order("role").order("email");team=r.data||[]}
+/* ---------- team ---------- */
+async function teamView(){await loadTeam();const el=$("v-team");
+  const cnt=e=>partners.filter(p=>(p.account_manager||"").toLowerCase()===e.toLowerCase()).length;
+  el.innerHTML=`<h1>Team</h1><p class="mut">Admins see and control everything. Account managers see and manage only the partners assigned to them. People sign in at intentcalls.com/partners with the email you add here.</p>
+  <div class="card"><div class="bar" style="margin:0"><label>Email<input id="te" type="email" placeholder="name@company.com"></label><label>Name<input id="tn" placeholder="Full name"></label><label>Role<select id="tr"><option value="manager">Account manager</option><option value="admin">Admin</option></select></label><button id="tadd">Add to team</button><span id="tmsg" class="msg"></span></div></div>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Partners</th><th></th></tr></thead><tbody>${team.map(t=>`<tr><td><b>${esc(t.name||"")}</b></td><td>${esc(t.email)}</td><td><select data-role="${esc(t.email)}" ${t.email===myEmail?"disabled":""}><option value="admin" ${t.role==="admin"?"selected":""}>Admin</option><option value="manager" ${t.role==="manager"?"selected":""}>Account manager</option></select></td><td>${cnt(t.email)}</td><td>${t.email===myEmail?'<span class="mut">you</span>':`<button class="ghost" data-del="${esc(t.email)}" style="min-height:30px;padding:3px 10px">Remove</button>`}</td></tr>`).join("")}</tbody></table></div>`;
+  $("tadd").onclick=async()=>{const e=$("te").value.trim().toLowerCase();if(!e.includes("@")){$("tmsg").textContent="Enter an email.";return}
+    const r=await sb.from("team").insert({email:e,name:$("tn").value.trim()||null,role:$("tr").value});$("tmsg").textContent=r.error?r.error.message:"Added. They can sign in now.";if(!r.error)teamView()};
+  el.querySelectorAll("[data-role]").forEach(s=>s.onchange=async()=>{await sb.from("team").update({role:s.value}).eq("email",s.dataset.role)});
+  el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(b.dataset.c){await sb.from("team").delete().eq("email",b.dataset.del);teamView()}else{b.dataset.c=1;b.textContent="Confirm remove"}});
+}
 
 /* ---------- reconcile ---------- */
 async function recon(){const el=$("v-recon");const {data,error}=await sb.rpc("admin_reconcile",{p_start:$("d1").value,p_end:$("d2").value});
