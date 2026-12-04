@@ -4,7 +4,7 @@
 <title>Intent Calls Partner Network</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#555c61,#a6b3ba);--red:light-dark(#e3120b,#ff5a4f);--sl:light-dark(#2e6f8e,#6fb3d4);--pn:light-dark(#e3ecf0,#1a2830);--ln:light-dark(#d3dbdf,#2c3c45)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#555c61,#a6b3ba);--red:light-dark(#e3120b,#ff5a4f);--grn:light-dark(#127a3c,#4fd08a);--sl:light-dark(#2e6f8e,#6fb3d4);--pn:light-dark(#e3ecf0,#1a2830);--ln:light-dark(#d3dbdf,#2c3c45)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
@@ -28,7 +28,7 @@ td{border-bottom:1px solid var(--ln);padding:9px 8px;text-align:right;font-varia
 th:first-child,td:first-child{text-align:left}
 tr.tot td{font-weight:700;background:var(--pn)}
 tr.sub td{font-size:14px;background:color-mix(in srgb,var(--pn) 40%,var(--bg))}tr.sub td:first-child{padding-left:44px;color:var(--mut)}
-.pay{color:var(--sl);font-weight:600}.net{color:var(--red);font-weight:700}
+.pay{color:var(--sl);font-weight:600}.net{color:var(--grn);font-weight:700}.net.neg{color:var(--red)}
 button,.btn{font:600 14px Inter,sans-serif;padding:8px 14px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;min-height:38px}
 button.ghost{background:var(--bg);color:var(--ink)}
 .plus{width:28px;height:28px;min-height:0;padding:0;margin-right:8px;background:var(--bg);color:var(--ink)}
@@ -328,6 +328,7 @@ async function myLinks(){const el=$("v-mylinks");const {data,error}=await sb.rpc
   el.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.u);b.textContent="Copied"}catch(e){b.textContent="Select it"}});}
 async function mine(){return report()}
 
+new MutationObserver(()=>document.querySelectorAll(".net").forEach(e=>e.classList.toggle("neg",/-/.test(e.textContent)))).observe(document.querySelector("main"),{childList:true,subtree:true});
 sb.auth.onAuthStateChange((ev)=>{if(ev==="SIGNED_OUT"&&!$("app").hidden)location.reload()});
 boot();
 }
