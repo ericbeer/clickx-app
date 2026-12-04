@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClickX</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#eef2f4);--mut:light-dark(#555c61,#a6b3ba);--red:light-dark(#e3120b,#ff5a4f);--sl:light-dark(#2e6f8e,#6fb3d4);--pn:light-dark(#e3ecf0,#1a2830);--ln:light-dark(#d3dbdf,#2c3c45)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{border-bottom:2px solid var(--ink);position:sticky;top:0;background:var(--bg);z-index:5}
+header .wrap{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-height:56px}
+.brand{background:var(--red);color:#fff;font-weight:700;font-size:13px;padding:4px 10px;margin-right:10px}
+nav a{font-weight:600;color:var(--mut);text-decoration:none;padding:16px 10px 13px;border-bottom:3px solid transparent;display:inline-block}
+nav a.on{color:var(--ink);border-color:var(--red)}
+.sp{flex:1}
+h1{font:700 clamp(26px,3.4vw,38px)/1.1 "Source Serif 4",Georgia,serif;margin:24px 0 6px}
+h2{font:600 22px/1.2 "Source Serif 4",serif;margin:28px 0 8px}
+.mut{color:var(--mut)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));border-top:2px solid var(--ink);margin:16px 0}
+.figs div{padding:12px 14px 4px;border-right:1px solid var(--ln)}.figs div:first-child{padding-left:0}.figs div:last-child{border:0}
+.figs b{display:block;font:700 clamp(24px,3vw,36px)/1 "Source Serif 4",serif;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:right;font-size:12px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--ink);padding:8px;white-space:nowrap}
+td{border-bottom:1px solid var(--ln);padding:9px 8px;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.tot td{font-weight:700;background:var(--pn)}
+tr.sub td{font-size:14px;background:color-mix(in srgb,var(--pn) 40%,var(--bg))}tr.sub td:first-child{padding-left:44px;color:var(--mut)}
+.pay{color:var(--sl);font-weight:600}.net{color:var(--red);font-weight:700}
+button,.btn{font:600 14px Inter,sans-serif;padding:8px 14px;border:1.5px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer;min-height:38px}
+button.ghost{background:var(--bg);color:var(--ink)}
+.plus{width:28px;height:28px;min-height:0;padding:0;margin-right:8px;background:var(--bg);color:var(--ink)}
+input,select{font:15px Inter,sans-serif;padding:7px 9px;border:1px solid var(--ln);background:var(--bg);color:var(--ink);min-height:38px}
+.num{width:5em;text-align:right}
+.bar{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:10px 0}
+.bar label{display:grid;gap:3px;font-size:13px;font-weight:600}
+.card{border:1px solid var(--ln);padding:14px;margin:12px 0}
+.dest{display:grid;grid-template-columns:2em minmax(0,2fr) minmax(0,2fr) 6em auto;gap:8px;align-items:center;margin:6px 0}
+code{font:13px ui-monospace,Menlo,monospace;background:var(--pn);padding:2px 5px;overflow-wrap:anywhere}
+.login{max-width:380px;margin:12vh auto;padding:0 16px}
+.login input{width:100%;margin:6px 0}
+.msg{font-size:14px;margin-top:8px}
+.err{color:var(--red)}
+[hidden]{display:none!important}
+@media(max-width:700px){.dest{grid-template-columns:1fr}}
+</style></head>
+<body>
+<div id="login" class="login" hidden>
+  <span class="brand">ClickX</span>
+  <h1>Sign in</h1>
+  <p class="mut">We'll email you a sign-in link.</p>
+  <form id="lf"><input id="email" type="email" required placeholder="you@company.com" autocomplete="email"><button style="width:100%">Email me a link</button></form>
+  <p id="lmsg" class="msg"></p>
+</div>
+
+<div id="app" hidden>
+<header><div class="wrap"><span class="brand">ClickX</span><nav id="nav"></nav><span class="sp"></span><span id="who" class="mut" style="font-size:13px"></span><button class="ghost" id="out" style="margin-left:8px">Sign out</button></div></header>
+<main class="wrap" style="padding-bottom:60px">
+  <div class="bar" id="datebar">
+    <label for="d1">From<input type="date" id="d1"></label>
+    <label for="d2">To<input type="date" id="d2"></label>
+    <button class="ghost" data-r="0">Today</button><button class="ghost" data-r="1">Yesterday</button><button class="ghost" data-r="7">7 days</button><button class="ghost" data-r="30">30 days</button>
+  </div>
+  <section id="v-report"></section>
+  <section id="v-links" hidden></section>
+  <section id="v-partners" hidden></section>
+  <section id="v-recon" hidden></section>
+  <section id="v-mine" hidden></section>
+</main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+{
+const SB_URL="https://hobdvsauyrtekgsyzlvm.supabase.co", SB_KEY="sb_publishable_zbx64WJUmbpWDnI3Kmy4nQ_WZi1zajL";
+const SHORT_BASE = "https://hobdvsauyrtekgsyzlvm.supabase.co/functions/v1/go/"; // swapped for the short domain when live
+const sb = supabase.createClient(SB_URL, SB_KEY);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const m$=v=>"$"+(+v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const n=v=>(+v||0).toLocaleString("en-US");
+const iso=d=>d.toISOString().slice(0,10);
+let role=null, view=null, offers=[], partners=[];
+const open=new Set();
+
+function setRange(days){const e=new Date(),s=new Date();if(days===1){e.setDate(e.getDate()-1);s.setDate(s.getDate()-1)}else if(days>1)s.setDate(s.getDate()-(days-1));$("d1").value=iso(s);$("d2").value=iso(e);load()}
+document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>setRange(+b.dataset.r));
+["d1","d2"].forEach(i=>$(i).onchange=load);
+
+$("lf").onsubmit=async e=>{e.preventDefault();$("lmsg").textContent="Sending…";const {error}=await sb.auth.signInWithOtp({email:$("email").value,options:{emailRedirectTo:location.href.split("#")[0]}});$("lmsg").textContent=error?error.message:"Check your inbox for the sign-in link.";$("lmsg").className="msg"+(error?" err":"")};
+$("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
+
+async function boot(){
+  const {data:{session}}=await sb.auth.getSession();
+  if(!session){$("login").hidden=false;return}
+  $("app").hidden=false;$("who").textContent=session.user.email;
+  const {data:adm}=await sb.from("admins").select("user_id").eq("user_id",session.user.id);
+  if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();}
+  else{const {data:me}=await sb.rpc("my_partner");if(me&&me.length){role="partner";$("who").textContent=me[0].name+" · "+me[0].id}else{$("v-report").innerHTML=`<h1>Account not set up yet</h1><p class="mut">Ask ClickX to link your email to a partner account.</p>`;$("datebar").hidden=true;return}}
+  const tabs=role==="admin"?[["report","Report"],["links","Links"],["partners","Partners"],["recon","OfferBucks check"]]:[["mine","My earnings"]];
+  $("nav").innerHTML=tabs.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join("");
+  addEventListener("hashchange",route);setRange(7);route();
+}
+function route(){const h=location.hash.slice(1);const ok=[...$("nav").querySelectorAll("a")].map(a=>a.dataset.v);view=ok.includes(h)?h:ok[0];
+  ok.concat(["report"]).forEach(k=>{const s=$("v-"+k);if(s)s.hidden=k!==view});$("nav").querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.dataset.v===view));
+  $("datebar").hidden=!(view==="report"||view==="mine"||view==="recon");load()}
+async function loadPartners(){const r=await sb.from("partners").select("*").order("id");partners=r.data||[]}
+
+async function load(){if(!view||!$("d1").value)return;
+  if(view==="report")return report();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine()}
+
+/* ---------- admin report ---------- */
+async function report(){
+  const el=$("v-report");el.innerHTML=`<p class="mut">Loading…</p>`;
+  const {data,error}=await sb.rpc("admin_report",{p_start:$("d1").value,p_end:$("d2").value});
+  if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
+  const by={};data.forEach(r=>{(by[r.partner_id]??={id:r.partner_id,name:r.partner_name,m:r.margin_pct,rows:[]}).rows.push(r)});
+  const s=a=>a.reduce((t,r)=>({c:t.c+ +r.clicks,p:t.p+ +r.paid_clicks,g:t.g+ +r.gross,pay:t.pay+ +r.payout,net:t.net+ +r.net}),{c:0,p:0,g:0,pay:0,net:0});
+  const T=s(data);
+  const row=(lab,t,cls,mg)=>`<tr class="${cls}"><td>${lab}</td><td>${n(t.c)}</td><td>${n(t.p)}</td><td>${m$(t.g)}</td><td class="pay">${m$(t.pay)}</td><td class="net">${m$(t.net)}</td><td>${mg}</td><td>${m$(t.c?t.g/t.c:0)}</td></tr>`;
+  let h=row("All partners",T,"tot",T.g?(100*T.net/T.g).toFixed(1)+"%":"—");
+  Object.values(by).forEach(p=>{const t=s(p.rows),ex=open.has(p.id);
+    h+=row(`<button class="plus" data-p="${esc(p.id)}">${ex?"−":"+"}</button><b>${esc(p.name)}</b> <span class="mut">${esc(p.id)}</span>`,t,"",`<input class="num" type="number" min="0" max="100" data-m="${esc(p.id)}" value="${p.m??""}" placeholder="def">%`);
+    if(ex)p.rows.forEach(r=>{h+=row(`${r.offer_id??"—"} · ${esc(r.offer_name??"custom URL")}`,{c:+r.clicks,p:+r.paid_clicks,g:+r.gross,pay:+r.payout,net:+r.net},"sub",r.final_share==null?"":r.final_share+"% final")})});
+  el.innerHTML=`<h1>${T.g?m$(T.net)+" kept from "+m$(T.g):"No revenue yet in this range"}</h1>
+  <div class="figs"><div><b>${n(T.c)}</b><span>clicks</span></div><div><b>${n(T.p)}</b><span>paid clicks</span></div><div><b>${m$(T.g)}</b><span>gross revenue</span></div><div><b class="pay">${m$(T.pay)}</b><span>partner payouts</span></div><div><b class="net">${m$(T.net)}</b><span>ClickX keeps</span></div></div>
+  <div class="scroll"><table style="min-width:820px"><thead><tr><th>Partner</th><th>Clicks</th><th>Paid clicks</th><th>Gross revenue</th><th>Partner payout</th><th>ClickX net</th><th>Margin</th><th>Rev / click</th></tr></thead><tbody>${h}</tbody></table></div>
+  <p class="mut" style="font-size:13px">Revenue is the OfferBucks estimate until their final daily number arrives, then it's replaced. Margin changes apply to new revenue only. Bot clicks are excluded.</p>`;
+  el.querySelectorAll(".plus").forEach(b=>b.onclick=()=>{const p=b.dataset.p;open.has(p)?open.delete(p):open.add(p);report()});
+  el.querySelectorAll("[data-m]").forEach(i=>i.onchange=async()=>{const v=i.value.trim();await sb.from("partners").update({margin_pct:v===""?null:+v}).eq("id",i.dataset.m);await loadPartners()});
+}
+
+/* ---------- links ---------- */
+async function links(){
+  const el=$("v-links");
+  const {data:L,error}=await sb.from("links").select("*,link_destinations(*)").order("created_at",{ascending:false});
+  if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
+  const oopt=sel=>offers.map(o=>`<option value="${o.id}" ${o.id==sel?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("");
+  const popt=sel=>partners.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?"selected":""}>${esc(p.name)} (${esc(p.id)})</option>`).join("");
+  const card=l=>{const d=[...(l.link_destinations||[])].sort((a,b)=>a.position-b.position);while(d.length<4)d.push({position:d.length+1,weight:0});
+    const tot=d.reduce((a,x)=>a+(+x.weight||0),0);
+    return `<div class="card" data-slug="${esc(l.slug)}"><div class="bar" style="margin:0 0 8px"><b style="font-size:17px">${esc(l.name||l.slug)}</b><code>${esc(SHORT_BASE+l.slug)}</code><button class="ghost cp" data-u="${esc(SHORT_BASE+l.slug)}">Copy</button><span class="sp"></span><label>Partner<select class="lp">${popt(l.partner_id)}</select></label><label>Status<select class="ls"><option ${l.status==="active"?"selected":""}>active</option><option ${l.status==="paused"?"selected":""}>paused</option></select></label></div>
+    ${d.map(x=>`<div class="dest" data-pos="${x.position}"><b>${x.position}</b><select class="dt"><option value="">— none —</option>${oopt(x.offer_id)}<option value="url" ${x.custom_url?"selected":""}>Custom URL…</option></select><input class="du" placeholder="https://… use {click_id} {partner_id} {s1}" value="${esc(x.custom_url||"")}" ${x.custom_url?"":"hidden"}><input class="dk" placeholder="keywords (optional)" value="${esc(x.kw||"")}" ${x.custom_url?"hidden":""}><label style="display:flex;gap:4px;align-items:center;font-size:13px"><input class="dw num" type="number" min="0" max="100" value="${x.weight||0}">%</label></div>`).join("")}
+    <div class="bar"><span class="mut" style="font-size:13px">Split adds to <b class="tot">${tot}</b>% (shares are relative, so 70/30 sends 70% and 30%).</span><span class="sp"></span><button class="sv">Save</button><span class="msg"></span></div></div>`};
+  el.innerHTML=`<h1>Short links</h1><p class="mut">Each link can rotate up to 4 destinations by percentage. Partners add <code>?s1=…&amp;s2=…</code> up to s5.</p>
+  <div class="card"><div class="bar" style="margin:0"><label>New link slug<input id="ns" placeholder="acme-solar" pattern="[a-z0-9-]+"></label><label>Name<input id="nn" placeholder="Acme · Solar"></label><label>Partner<select id="np">${popt()}</select></label><label>First offer<select id="no">${oopt(104)}</select></label><button id="nadd">Create link</button><span id="nmsg" class="msg"></span></div></div>
+  ${(L||[]).map(card).join("")||'<p class="mut">No links yet.</p>'}`;
+  $("nadd").onclick=async()=>{const slug=$("ns").value.trim().toLowerCase();if(!/^[a-z0-9-]{2,40}$/.test(slug)){$("nmsg").textContent="Use 2–40 lowercase letters, numbers or dashes.";return}
+    let r=await sb.from("links").insert({slug,name:$("nn").value||slug,partner_id:$("np").value});if(r.error){$("nmsg").textContent=r.error.message;return}
+    await sb.from("link_destinations").insert({link_slug:slug,position:1,offer_id:+$("no").value,weight:100});links()};
+  el.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.u);b.textContent="Copied"}catch(e){b.textContent="Select it"}});
+  el.querySelectorAll(".card[data-slug]").forEach(c=>{
+    c.querySelectorAll(".dt").forEach(s=>s.onchange=()=>{const row=s.closest(".dest");row.querySelector(".du").hidden=s.value!=="url";row.querySelector(".dk").hidden=s.value==="url";});
+    c.querySelectorAll(".dw").forEach(i=>i.oninput=()=>{c.querySelector(".tot").textContent=[...c.querySelectorAll(".dw")].reduce((a,x)=>a+(+x.value||0),0)});
+    c.querySelector(".sv").onclick=async()=>{const slug=c.dataset.slug,msg=c.querySelector(".msg");msg.textContent="Saving…";
+      await sb.from("links").update({partner_id:c.querySelector(".lp").value,status:c.querySelector(".ls").value}).eq("slug",slug);
+      const rows=[...c.querySelectorAll(".dest")].map(r=>{const t=r.querySelector(".dt").value;return {link_slug:slug,position:+r.dataset.pos,offer_id:t&&t!=="url"?+t:null,custom_url:t==="url"?r.querySelector(".du").value.trim():null,kw:t&&t!=="url"?(r.querySelector(".dk").value.trim().replace(/\s*,\s*/g,",").replace(/\s+/g,"+")||null):null,weight:+r.querySelector(".dw").value||0}}).filter(r=>r.offer_id||r.custom_url);
+      if(rows.some(r=>r.custom_url&&!/^https?:\/\//.test(r.custom_url))){msg.textContent="Custom URLs must start with https://";return}
+      if(!rows.some(r=>r.weight>0)){msg.textContent="At least one destination needs a % above 0.";return}
+      await sb.from("link_destinations").delete().eq("link_slug",slug);const r=await sb.from("link_destinations").insert(rows);
+      msg.textContent=r.error?r.error.message:"Saved. Live now.";}});
+}
+
+/* ---------- partners ---------- */
+async function partnersView(){await loadPartners();const el=$("v-partners");
+  el.innerHTML=`<h1>Partners</h1><div class="card"><div class="bar" style="margin:0"><label>Partner ID<input id="pi" placeholder="P001"></label><label>Name<input id="pn" placeholder="Acme Media"></label><label>Login email<input id="pe" type="email" placeholder="them@acme.com"></label><label>Margin %<input id="pm" class="num" type="number" placeholder="def"></label><button id="padd">Add partner</button><span id="pmsg" class="msg"></span></div></div>
+  <div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Login email</th><th>Margin</th><th>Login linked</th></tr></thead><tbody>${partners.map(p=>`<tr><td><b>${esc(p.id)}</b></td><td>${esc(p.name)}</td><td>${esc(p.email||"")}</td><td>${p.margin_pct??"default"}${p.margin_pct!=null?"%":""}</td><td>${p.user_id?"yes":"after first sign-in"}</td></tr>`).join("")}</tbody></table></div>
+  <p class="mut" style="font-size:13px">Send the partner this page's address. They sign in with the email above and see only their own earnings.</p>`;
+  $("padd").onclick=async()=>{const r=await sb.from("partners").insert({id:$("pi").value.trim().toUpperCase(),name:$("pn").value.trim(),email:$("pe").value.trim()||null,margin_pct:$("pm").value===""?null:+$("pm").value});$("pmsg").textContent=r.error?r.error.message:"Added.";if(!r.error)partnersView()};}
+
+/* ---------- reconcile ---------- */
+async function recon(){const el=$("v-recon");const {data,error}=await sb.rpc("admin_reconcile",{p_start:$("d1").value,p_end:$("d2").value});
+  if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
+  el.innerHTML=`<h1>OfferBucks vs our tracking</h1><p class="mut">Their daily report (pulled hourly) next to what we logged. Big gaps mean lost click IDs or untracked traffic.</p>
+  <div class="scroll"><table style="min-width:760px"><thead><tr><th>Day</th><th>Offer</th><th>Their page views</th><th>Our clicks</th><th>Their paid clicks</th><th>Our paid clicks</th><th>Their revenue</th><th>Our estimate</th></tr></thead><tbody>${(data||[]).map(r=>`<tr><td>${r.day}</td><td>${r.offer_id} · ${esc(r.offer_name)}</td><td>${n(r.ob_page_views)}</td><td>${n(r.our_clicks)}</td><td>${n(r.ob_paid_clicks)}</td><td>${n(r.our_paid_clicks)}</td><td>${m$(r.ob_revenue)}</td><td>${m$(r.our_est_revenue)}</td></tr>`).join("")||'<tr><td colspan="8" class="mut">No OfferBucks data in this range.</td></tr>'}</tbody></table></div>`}
+
+/* ---------- partner view ---------- */
+async function mine(){const el=$("v-mine");const {data,error}=await sb.rpc("partner_report",{p_start:$("d1").value,p_end:$("d2").value});
+  if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
+  const by={};let T={c:0,p:0,e:0};data.forEach(r=>{const k=r.offer_id??0;(by[k]??={name:r.offer_name,c:0,p:0,e:0,subs:[]});by[k].c+= +r.clicks;by[k].p+= +r.paid_clicks;by[k].e+= +r.earnings;by[k].subs.push(r);T.c+= +r.clicks;T.p+= +r.paid_clicks;T.e+= +r.earnings});
+  let h="";Object.entries(by).forEach(([k,o])=>{const ex=open.has("m"+k);h+=`<tr><td><button class="plus" data-k="${k}">${ex?"−":"+"}</button><b>${esc(o.name||"Other")}</b></td><td>${n(o.c)}</td><td>${n(o.p)}</td><td class="pay">${m$(o.e)}</td><td>${m$(o.c?o.e/o.c:0)}</td></tr>`;
+    if(ex)o.subs.forEach(s=>{h+=`<tr class="sub"><td>s1: ${esc(s.s1||"(none)")}</td><td>${n(s.clicks)}</td><td>${n(s.paid_clicks)}</td><td class="pay">${m$(s.earnings)}</td><td>${m$(s.clicks?s.earnings/s.clicks:0)}</td></tr>`})});
+  el.innerHTML=`<h1>${m$(T.e)} earned</h1><div class="figs"><div><b>${n(T.c)}</b><span>clicks</span></div><div><b>${n(T.p)}</b><span>paid clicks</span></div><div><b class="pay">${m$(T.e)}</b><span>your earnings</span></div><div><b>${m$(T.c?T.e/T.c:0)}</b><span>per click</span></div></div>
+  <div class="scroll"><table style="min-width:520px"><thead><tr><th>Offer</th><th>Clicks</th><th>Paid clicks</th><th>Earnings</th><th>Per click</th></tr></thead><tbody>${h||'<tr><td colspan="5" class="mut">No clicks in this range.</td></tr>'}</tbody></table></div>
+  <p class="mut" style="font-size:13px">Estimates update within minutes; final numbers settle daily. Press + to see results by placement (s1).</p>`;
+  el.querySelectorAll(".plus").forEach(b=>b.onclick=()=>{const k="m"+b.dataset.k;open.has(k)?open.delete(k):open.add(k);mine()});}
+
+sb.auth.onAuthStateChange((ev)=>{if(ev==="SIGNED_IN"&&$("app").hidden)location.reload()});
+boot();
+}
+</script>
+</body></html>
