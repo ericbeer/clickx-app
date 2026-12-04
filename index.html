@@ -67,6 +67,7 @@ code{font:13px ui-monospace,Menlo,monospace;background:var(--pn);padding:2px 5px
   <section id="v-links" hidden></section>
   <section id="v-partners" hidden></section>
   <section id="v-recon" hidden></section>
+  <section id="v-adv" hidden></section>
   <section id="v-mine" hidden></section>
 </main>
 </div>
@@ -82,7 +83,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const m$=v=>"$"+(+v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 const n=v=>(+v||0).toLocaleString("en-US");
 const iso=d=>d.toISOString().slice(0,10);
-let role=null, view=null, offers=[], partners=[];
+let role=null, view=null, offers=[], partners=[], advertisers=[];
 const open=new Set();
 
 function setRange(days){const e=new Date(),s=new Date();if(days===1){e.setDate(e.getDate()-1);s.setDate(s.getDate()-1)}else if(days>1)s.setDate(s.getDate()-(days-1));$("d1").value=iso(s);$("d2").value=iso(e);load()}
@@ -97,32 +98,32 @@ async function boot(){
   if(!session){$("login").hidden=false;return}
   $("app").hidden=false;$("who").textContent=session.user.email;
   const {data:adm}=await sb.from("admins").select("user_id").eq("user_id",session.user.id);
-  if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();}
+  if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];}
   else{const {data:me}=await sb.rpc("my_partner");if(me&&me.length){role="partner";$("who").textContent=me[0].name+" · "+me[0].id}else{$("v-report").innerHTML=`<h1>Account not set up yet</h1><p class="mut">Ask ClickX to link your email to a partner account.</p>`;$("datebar").hidden=true;return}}
-  const tabs=role==="admin"?[["report","Report"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"]]:[["mine","My earnings"]];
+  const tabs=role==="admin"?[["report","Report"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"]]:[["mine","My earnings"]];
   $("nav").innerHTML=tabs.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join("");
   addEventListener("hashchange",route);setRange(7);route();
 }
 function route(){const h=location.hash.slice(1);const ok=[...$("nav").querySelectorAll("a")].map(a=>a.dataset.v);view=ok.includes(h)?h:ok[0];
   ok.concat(["report"]).forEach(k=>{const s=$("v-"+k);if(s)s.hidden=k!==view});$("nav").querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.dataset.v===view));
-  $("datebar").hidden=!(view==="report"||view==="mine"||view==="recon");load()}
+  $("datebar").hidden=!(view==="report"||view==="mine"||view==="recon"||view==="adv");load()}
 async function loadPartners(){const r=await sb.from("partners").select("*").order("id");partners=r.data||[]}
 
 async function load(){if(!view||!$("d1").value)return;
-  if(view==="report")return report();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine()}
+  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine()}
 
 /* ---------- admin report ---------- */
 async function report(){
   const el=$("v-report");el.innerHTML=`<p class="mut">Loading…</p>`;
   const {data,error}=await sb.rpc("admin_report",{p_start:$("d1").value,p_end:$("d2").value});
   if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
-  const by={};data.forEach(r=>{(by[r.partner_id]??={id:r.partner_id,name:r.partner_name,m:r.margin_pct,rows:[]}).rows.push(r)});
+  const by={};data.forEach(r=>{(by[r.partner_id]??={id:r.partner_id,name:r.partner_name,co:r.company,m:r.margin_pct,rows:[]}).rows.push(r)});
   const s=a=>a.reduce((t,r)=>({c:t.c+ +r.clicks,p:t.p+ +r.paid_clicks,g:t.g+ +r.gross,pay:t.pay+ +r.payout,net:t.net+ +r.net}),{c:0,p:0,g:0,pay:0,net:0});
   const T=s(data);
   const row=(lab,t,cls,mg)=>`<tr class="${cls}"><td>${lab}</td><td>${n(t.c)}</td><td>${n(t.p)}</td><td>${m$(t.g)}</td><td class="pay">${m$(t.pay)}</td><td class="net">${m$(t.net)}</td><td>${mg}</td><td>${m$(t.c?t.g/t.c:0)}</td></tr>`;
   let h=row("All partners",T,"tot",T.g?(100*T.net/T.g).toFixed(1)+"%":"—");
   Object.values(by).forEach(p=>{const t=s(p.rows),ex=open.has(p.id);
-    h+=row(`<button class="plus" data-p="${esc(p.id)}">${ex?"−":"+"}</button><b>${esc(p.name)}</b> <span class="mut">${esc(p.id)}</span>`,t,"",`<input class="num" type="number" min="0" max="100" data-m="${esc(p.id)}" value="${p.m??""}" placeholder="def">%`);
+    h+=row(`<button class="plus" data-p="${esc(p.id)}">${ex?"−":"+"}</button><b>${esc(p.name)}</b> <span class="mut">${esc(p.id)}${p.co?" · "+esc(p.co):""}</span>`,t,"",`<input class="num" type="number" min="0" max="100" data-m="${esc(p.id)}" value="${p.m??""}" placeholder="def">%`);
     if(ex)p.rows.forEach(r=>{h+=row(`${r.offer_id??"—"} · ${esc(r.offer_name??"custom URL")}`,{c:+r.clicks,p:+r.paid_clicks,g:+r.gross,pay:+r.payout,net:+r.net},"sub",r.final_share==null?"":r.final_share+"% final")})});
   el.innerHTML=`<h1>${T.g?m$(T.net)+" kept from "+m$(T.g):"No revenue yet in this range"}</h1>
   <div class="figs"><div><b>${n(T.c)}</b><span>clicks</span></div><div><b>${n(T.p)}</b><span>paid clicks</span></div><div><b>${m$(T.g)}</b><span>gross revenue</span></div><div><b class="pay">${m$(T.pay)}</b><span>partner payouts</span></div><div><b class="net">${m$(T.net)}</b><span>ClickX keeps</span></div></div>
@@ -146,7 +147,7 @@ async function links(){
     const split=d.filter(x=>(x.target_offer_id||x.custom_url)&&x.weight>0).map(x=>x.custom_url?"Custom "+x.weight:(x.target_offer_id+" "+x.weight)).join(" / ");
     let h=`<tr><td><button class="plus" data-o="${o.id}">${ex?"−":"+"}</button><b>${o.id}</b> · ${esc(o.name)}</td><td style="text-align:left" class="mut">${esc(split)}</td><td style="text-align:left"><code>${esc(link(o.id,sel))}</code> <button class="ghost cp" data-u="${esc(link(o.id,sel))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`;
     if(ex)h+=`<tr class="sub"><td colspan="3" style="text-align:left;padding-left:44px"><div class="card" data-oid="${o.id}" style="margin:6px 0;background:var(--bg)">
-      <b>Where offer ${o.id} sends traffic</b> <span class="mut" style="font-size:13px">up to 4 destinations; % are shares of clicks</span>
+      <div class="bar" style="margin:0 0 6px"><label>Advertiser<select class="oa">${advertisers.map(a=>`<option value="${esc(a.id)}" ${a.id===o.advertiser_id?"selected":""}>${esc(a.name)} (${esc(a.id)})</option>`).join("")}</select></label></div><b>Where offer ${o.id} sends traffic</b> <span class="mut" style="font-size:13px">up to 4 destinations; % are shares of clicks</span>
       ${d.map(x=>`<div class="dest" data-pos="${x.position}"><b>${x.position}</b><select class="dt"><option value="">— none —</option>${oopt(x.target_offer_id)}<option value="url" ${x.custom_url?"selected":""}>Custom URL…</option></select><input class="du" placeholder="https://… use {click_id} {partner_id} {s1}" value="${esc(x.custom_url||"")}" ${x.custom_url?"":"hidden"}><input class="dk" placeholder="keywords (optional)" value="${esc(x.kw||"")}" ${x.custom_url?"hidden":""}><label style="display:flex;gap:4px;align-items:center;font-size:13px"><input class="dw num" type="number" min="0" max="100" value="${x.weight||0}">%</label></div>`).join("")}
       <div class="bar"><span class="mut" style="font-size:13px">Total <b class="tot">${d.reduce((a,x)=>a+(+x.weight||0),0)}</b>%</span><span class="sp"></span><label style="flex-direction:row;display:flex;gap:6px;align-items:center">Status<select class="os"><option ${o.status==="active"?"selected":""}>active</option><option ${o.status==="paused"?"selected":""}>paused</option></select></label><button class="sv">Save</button><span class="msg"></span></div></div></td></tr>`;
     return h};
@@ -163,17 +164,39 @@ async function links(){
       const rows=[...c.querySelectorAll(".dest")].map(r=>{const t=r.querySelector(".dt").value;return {offer_id:oid,position:+r.dataset.pos,target_offer_id:t&&t!=="url"?+t:null,custom_url:t==="url"?r.querySelector(".du").value.trim():null,kw:t&&t!=="url"?(r.querySelector(".dk").value.trim().replace(/\s*,\s*/g,",").replace(/\s+/g,"+")||null):null,weight:+r.querySelector(".dw").value||0}}).filter(r=>r.target_offer_id||r.custom_url);
       if(rows.some(r=>r.custom_url&&!/^https?:\/\//.test(r.custom_url))){msg.textContent="Custom URLs must start with https://";return}
       if(!rows.some(r=>r.weight>0)){msg.textContent="At least one destination needs a % above 0.";return}
-      msg.textContent="Saving…";await sb.from("offers").update({status:c.querySelector(".os").value}).eq("id",oid);
+      msg.textContent="Saving…";await sb.from("offers").update({status:c.querySelector(".os").value,advertiser_id:c.querySelector(".oa").value}).eq("id",oid);
       await sb.from("offer_destinations").delete().eq("offer_id",oid);const r=await sb.from("offer_destinations").insert(rows);
-      msg.textContent=r.error?r.error.message:"Saved. Live now.";const o=offers.find(x=>x.id===oid);if(o)o.status=c.querySelector(".os").value;}});
+      msg.textContent=r.error?r.error.message:"Saved. Live now.";const o=offers.find(x=>x.id===oid);if(o){o.status=c.querySelector(".os").value;o.advertiser_id=c.querySelector(".oa").value;}}});
+}
+
+/* ---------- advertisers ---------- */
+async function advView(){const el=$("v-adv");
+  const {data,error}=await sb.rpc("admin_report",{p_start:$("d1").value,p_end:$("d2").value});
+  if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
+  const A={};data.forEach(r=>{const k=r.advertiser_id||"—";const a=(A[k]??={id:k,name:r.advertiser_name||"Custom URLs (no advertiser)",c:0,p:0,g:0,pay:0,net:0,aff:{}});
+    const f=(a.aff[r.partner_id]??={name:r.partner_name,co:r.company,id:r.partner_id,c:0,p:0,g:0,pay:0,net:0});
+    for(const t of [a,f]){t.c+= +r.clicks;t.p+= +r.paid_clicks;t.g+= +r.gross;t.pay+= +r.payout;t.net+= +r.net}});
+  const T=Object.values(A).reduce((t,a)=>({g:t.g+a.g,pay:t.pay+a.pay,net:t.net+a.net}),{g:0,pay:0,net:0});
+  let h="";Object.values(A).forEach(a=>{const ex=open.has("a"+a.id);const meta=advertisers.find(x=>x.id===a.id);
+    h+=`<tr><td><button class="plus" data-a="${esc(a.id)}">${ex?"−":"+"}</button><b>${esc(a.name)}</b> <span class="mut">${esc(a.id)}${meta?.payment_terms?" · "+esc(meta.payment_terms):""}</span></td><td>${n(a.c)}</td><td>${n(a.p)}</td><td><b>${m$(a.g)}</b></td><td class="pay">${m$(a.pay)}</td><td class="net">${m$(a.net)}</td></tr>`;
+    if(ex)Object.values(a.aff).forEach(f=>{h+=`<tr class="sub"><td>${esc(f.name)} <span class="mut">${esc(f.id)}${f.co?" · "+esc(f.co):""}</span></td><td>${n(f.c)}</td><td>${n(f.p)}</td><td>${m$(f.g)}</td><td class="pay">${m$(f.pay)}</td><td class="net">${m$(f.net)}</td></tr>`})});
+  el.innerHTML=`<h1>${m$(T.g)} owed to us by advertisers</h1>
+  <div class="figs"><div><b>${m$(T.g)}</b><span>advertisers owe ClickX</span></div><div><b class="pay">${m$(T.pay)}</b><span>ClickX owes affiliates</span></div><div><b class="net">${m$(T.net)}</b><span>ClickX keeps</span></div></div>
+  <div class="scroll"><table style="min-width:760px"><thead><tr><th>Advertiser → affiliate</th><th>Clicks</th><th>Paid clicks</th><th>Owed to us</th><th>We owe affiliate</th><th>ClickX net</th></tr></thead><tbody>${h||'<tr><td colspan="6" class="mut">No traffic in this range.</td></tr>'}</tbody></table></div>
+  <h2>Advertisers</h2>
+  <div class="card"><div class="bar" style="margin:0"><label>Advertiser ID<input id="ai" placeholder="A002"></label><label>Name<input id="an" placeholder="Advertiser name"></label><label>Company<input id="ac"></label><label>Billing email<input id="ae" type="email"></label><label>Terms<input id="at" placeholder="Net 30"></label><label>Rev share %<input id="ar" class="num" type="number"></label><button id="aadd">Add advertiser</button><span id="amsg" class="msg"></span></div></div>
+  <div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Company</th><th>Billing email</th><th>Terms</th><th>Our share</th><th>Offers</th></tr></thead><tbody>${advertisers.map(a=>`<tr><td><b>${esc(a.id)}</b></td><td>${esc(a.name)}</td><td>${esc(a.company||"")}</td><td>${esc(a.contact_email||"")}</td><td>${esc(a.payment_terms||"")}</td><td>${a.rev_share_pct??""}${a.rev_share_pct!=null?"%":""}</td><td>${offers.filter(o=>o.advertiser_id===a.id).length}</td></tr>`).join("")}</tbody></table></div>`;
+  el.querySelectorAll(".plus").forEach(b=>b.onclick=()=>{const k="a"+b.dataset.a;open.has(k)?open.delete(k):open.add(k);advView()});
+  $("aadd").onclick=async()=>{const r=await sb.from("advertisers").insert({id:$("ai").value.trim().toUpperCase(),name:$("an").value.trim(),company:$("ac").value.trim()||null,contact_email:$("ae").value.trim()||null,payment_terms:$("at").value.trim()||null,rev_share_pct:$("ar").value===""?null:+$("ar").value});
+    $("amsg").textContent=r.error?r.error.message:"Added.";if(!r.error){const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];advView()}};
 }
 
 /* ---------- partners ---------- */
 async function partnersView(){await loadPartners();const el=$("v-partners");
-  el.innerHTML=`<h1>Partners</h1><div class="card"><div class="bar" style="margin:0"><label>Partner ID<input id="pi" placeholder="P001"></label><label>Name<input id="pn" placeholder="Acme Media"></label><label>Login email<input id="pe" type="email" placeholder="them@acme.com"></label><label>Margin %<input id="pm" class="num" type="number" placeholder="def"></label><button id="padd">Add partner</button><span id="pmsg" class="msg"></span></div></div>
-  <div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Login email</th><th>Margin</th><th>Login linked</th></tr></thead><tbody>${partners.map(p=>`<tr><td><b>${esc(p.id)}</b></td><td>${esc(p.name)}</td><td>${esc(p.email||"")}</td><td>${p.margin_pct??"default"}${p.margin_pct!=null?"%":""}</td><td>${p.user_id?"yes":"after first sign-in"}</td></tr>`).join("")}</tbody></table></div>
+  el.innerHTML=`<h1>Partners</h1><div class="card"><div class="bar" style="margin:0"><label>Partner ID<input id="pi" placeholder="P001"></label><label>Name<input id="pn" placeholder="Jane Smith"></label><label>Company<input id="pc" placeholder="Acme Media LLC"></label><label>Login email<input id="pe" type="email" placeholder="them@acme.com"></label><label>Margin %<input id="pm" class="num" type="number" placeholder="def"></label><button id="padd">Add partner</button><span id="pmsg" class="msg"></span></div></div>
+  <div class="scroll"><table><thead><tr><th>ID</th><th>Name</th><th>Company</th><th>Login email</th><th>Margin</th><th>Login linked</th></tr></thead><tbody>${partners.map(p=>`<tr><td><b>${esc(p.id)}</b></td><td>${esc(p.name)}</td><td>${esc(p.company||"")}</td><td>${esc(p.email||"")}</td><td>${p.margin_pct??"default"}${p.margin_pct!=null?"%":""}</td><td>${p.user_id?"yes":"after first sign-in"}</td></tr>`).join("")}</tbody></table></div>
   <p class="mut" style="font-size:13px">Send the partner this page's address. They sign in with the email above and see only their own earnings.</p>`;
-  $("padd").onclick=async()=>{const r=await sb.from("partners").insert({id:$("pi").value.trim().toUpperCase(),name:$("pn").value.trim(),email:$("pe").value.trim()||null,margin_pct:$("pm").value===""?null:+$("pm").value});$("pmsg").textContent=r.error?r.error.message:"Added.";if(!r.error)partnersView()};}
+  $("padd").onclick=async()=>{const r=await sb.from("partners").insert({id:$("pi").value.trim().toUpperCase(),name:$("pn").value.trim(),company:$("pc").value.trim()||null,email:$("pe").value.trim()||null,margin_pct:$("pm").value===""?null:+$("pm").value});$("pmsg").textContent=r.error?r.error.message:"Added.";if(!r.error)partnersView()};}
 
 /* ---------- reconcile ---------- */
 async function recon(){const el=$("v-recon");const {data,error}=await sb.rpc("admin_reconcile",{p_start:$("d1").value,p_end:$("d2").value});
