@@ -233,7 +233,7 @@ async function mine(){const el=$("v-mine");const {data,error}=await sb.rpc("part
   <p class="mut" style="font-size:13px">Estimates update within minutes; final numbers settle daily. Press + to see results by placement (s1).</p>`;
   el.querySelectorAll(".plus").forEach(b=>b.onclick=()=>{const k="m"+b.dataset.k;open.has(k)?open.delete(k):open.add(k);mine()});}
 
-sb.auth.onAuthStateChange((ev)=>{if(ev==="SIGNED_IN"&&$("app").hidden)location.reload()});
+sb.auth.onAuthStateChange((ev)=>{if(ev==="SIGNED_OUT"&&!$("app").hidden)location.reload()});
 boot();
 }
 </script>
