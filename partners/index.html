@@ -50,8 +50,9 @@ code{font:13px ui-monospace,Menlo,monospace;background:var(--pn);padding:2px 5px
 <div id="login" class="login" hidden>
   <span class="brand">Intent Calls Partners</span>
   <h1>Sign in</h1>
-  <p class="mut">We'll email you a sign-in link.</p>
-  <form id="lf"><input id="email" type="email" required placeholder="you@company.com" autocomplete="email"><button style="width:100%">Email me a link</button></form>
+  <p class="mut">We'll email you a 6-digit code.</p>
+  <form id="lf"><input id="email" type="email" required placeholder="you@company.com" autocomplete="email"><button style="width:100%">Email me a code</button></form>
+  <form id="cf" hidden><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required placeholder="6-digit code"><button style="width:100%">Sign in</button></form>
   <p id="lmsg" class="msg"></p>
 </div>
 
@@ -91,7 +92,9 @@ function setRange(days){const e=new Date(),s=new Date();if(days===1){e.setDate(e
 document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>setRange(+b.dataset.r));
 ["d1","d2"].forEach(i=>$(i).onchange=load);
 
-$("lf").onsubmit=async e=>{e.preventDefault();$("lmsg").textContent="Sending…";const {error}=await sb.auth.signInWithOtp({email:$("email").value,options:{emailRedirectTo:location.href.split("#")[0]}});$("lmsg").textContent=error?error.message:"Check your inbox for the sign-in link.";$("lmsg").className="msg"+(error?" err":"")};
+$("lf").onsubmit=async e=>{e.preventDefault();$("lmsg").textContent="Sending…";const {error}=await sb.auth.signInWithOtp({email:$("email").value.trim(),options:{emailRedirectTo:"https://intentcalls.com/partners/"}});$("lmsg").textContent=error?error.message:"Check your inbox and enter the 6-digit code here.";$("lmsg").className="msg"+(error?" err":"");if(!error){$("cf").hidden=false;$("code").focus()}};
+$("cf").onsubmit=async e=>{e.preventDefault();$("lmsg").textContent="Signing in…";const {error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("code").value.replace(/\D/g,""),type:"email"});if(error){$("lmsg").textContent="That code didn't work. Use the code from the newest email, or send a new one.";$("lmsg").className="msg err"}else location.replace(location.pathname)};
+{const h=new URLSearchParams(location.hash.slice(1));if(h.get("error")){history.replaceState(null,"",location.pathname);setTimeout(()=>{$("lmsg").textContent="That link expired or was already used. Send yourself a new code below.";$("lmsg").className="msg err"},0)}}
 $("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
 
 async function boot(){
