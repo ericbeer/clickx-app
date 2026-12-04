@@ -48,6 +48,9 @@ code{font:13px ui-monospace,Menlo,monospace;background:var(--pn);padding:2px 5px
 .foot a{color:var(--mut);margin-right:14px}
 .terms-box{border:1px solid var(--ln);background:var(--pn);padding:16px 18px;margin:16px 0}
 .terms-box li{margin:4px 0}
+.seg{display:inline-flex;border:1.5px solid var(--ink)}.seg button{border:0;background:var(--bg);color:var(--ink);min-height:34px;padding:5px 12px}.seg button.on{background:var(--ink);color:var(--bg)}
+.filters{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:8px 0 4px}.filters label{display:grid;gap:3px;font-size:12px;font-weight:600;color:var(--mut)}
+th.s{cursor:pointer}th.s:hover{color:var(--ink)}th.on{color:var(--ink)}
 .paybar{border-left:4px solid var(--sl);background:var(--pn);padding:10px 14px;margin:10px 0 4px;font-size:14px}
 @media(max-width:700px){.dest{grid-template-columns:1fr}}
 </style></head>
@@ -57,14 +60,17 @@ code{font:13px ui-monospace,Menlo,monospace;background:var(--pn);padding:2px 5px
   <h1>Sign in</h1>
   <p class="mut">We'll email you a 6-digit code.</p>
   <form id="lf"><input id="email" type="email" required placeholder="you@company.com" autocomplete="email"><button style="width:100%">Email me a code</button></form>
+  <form id="pf" hidden><input id="pw" type="password" required placeholder="Password" autocomplete="current-password"><button style="width:100%">Sign in</button></form>
+  <p style="font-size:14px;margin:6px 0"><a href="#" id="pwt">Sign in with a password instead</a></p>
   <form id="cf" hidden><input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" required placeholder="6-digit code"><button style="width:100%">Sign in</button></form>
   <p id="lmsg" class="msg"></p>
   <p class="mut" style="font-size:13px">By signing in you agree to the <a href="/partners/agreement.html" target="_blank">Partner agreement</a>, <a href="/terms.html" target="_blank">Terms</a> and <a href="/privacy.html" target="_blank">Privacy policy</a>.</p>
 </div>
 
 <div id="app" hidden>
-<header><div class="wrap"><span class="brand">Intent Calls Partners</span><nav id="nav"></nav><span class="sp"></span><span id="who" class="mut" style="font-size:13px"></span><button class="ghost" id="out" style="margin-left:8px">Sign out</button></div></header>
+<header><div class="wrap"><span class="brand">Intent Calls Partners</span><nav id="nav"></nav><span class="sp"></span><span id="who" class="mut" style="font-size:13px"></span><button class="ghost" id="chpw" style="margin-left:8px">Password</button><button class="ghost" id="out" style="margin-left:6px">Sign out</button></div></header>
 <main class="wrap" style="padding-bottom:60px">
+  <div class="card" id="pwbar" hidden><div class="bar" style="margin:0"><label>New password<input id="npw" type="password" autocomplete="new-password"></label><button id="npwb">Save password</button><span id="npwm" class="msg"></span></div></div>
   <div class="bar" id="datebar">
     <label for="d1">From<input type="date" id="d1"></label>
     <label for="d2">To<input type="date" id="d2"></label>
@@ -101,8 +107,12 @@ document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>setRange(+b.datas
 ["d1","d2"].forEach(i=>$(i).onchange=load);
 
 $("lf").onsubmit=async e=>{e.preventDefault();$("lmsg").textContent="Sending…";const {error}=await sb.auth.signInWithOtp({email:$("email").value.trim(),options:{emailRedirectTo:"https://intentcalls.com/partners/"}});$("lmsg").textContent=error?error.message:"Check your inbox and enter the 6-digit code here.";$("lmsg").className="msg"+(error?" err":"");if(!error){$("cf").hidden=false;$("code").focus()}};
+$("pwt").onclick=e=>{e.preventDefault();const on=$("pf").hidden;$("pf").hidden=!on;$("lf").querySelector("button").hidden=on;$("cf").hidden=true;$("pwt").textContent=on?"Email me a code instead":"Sign in with a password instead";if(on)$("pw").focus()};
+$("pf").onsubmit=async e=>{e.preventDefault();$("lmsg").textContent="Signing in…";const {error}=await sb.auth.signInWithPassword({email:$("email").value.trim(),password:$("pw").value});if(error){$("lmsg").textContent="Wrong email or password. Or use \"Email me a code instead\".";$("lmsg").className="msg err"}else location.replace(location.pathname)};
 $("cf").onsubmit=async e=>{e.preventDefault();$("lmsg").textContent="Signing in…";const {error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("code").value.replace(/\D/g,""),type:"email"});if(error){$("lmsg").textContent="That code didn't work. Use the code from the newest email, or send a new one.";$("lmsg").className="msg err"}else location.replace(location.pathname)};
 {const h=new URLSearchParams(location.hash.slice(1));if(h.get("error")){history.replaceState(null,"",location.pathname);setTimeout(()=>{$("lmsg").textContent="That link expired or was already used. Send yourself a new code below.";$("lmsg").className="msg err"},0)}}
+$("chpw").onclick=()=>{$("pwbar").hidden=!$("pwbar").hidden;if(!$("pwbar").hidden)$("npw").focus()};
+$("npwb").onclick=async()=>{const v=$("npw").value;if(v.length<8){$("npwm").textContent="Use at least 8 characters.";return}const {error}=await sb.auth.updateUser({password:v});$("npwm").textContent=error?error.message:"Password saved.";if(!error)$("npw").value=""};
 $("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
 
 async function boot(){
@@ -125,25 +135,57 @@ async function loadPartners(){const r=await sb.from("partners").select("*").orde
 async function load(){if(!view||!$("d1").value)return;
   if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView();if(view==="mylinks")return myLinks()}
 
-/* ---------- admin report ---------- */
-async function report(){
-  const el=$("v-report");el.innerHTML=`<p class="mut">Loading…</p>`;
-  const {data,error}=await sb.rpc("admin_report",{p_start:$("d1").value,p_end:$("d2").value});
+/* ---------- reporting (admin, manager, partner) ---------- */
+const RS={by:"partner",then:"offer",f:{partner:"",offer:"",advertiser:"",source:"",country:""},min:{c:"",s:"",r:""},sort:"g",dir:-1};
+const DIMS={network:["Network",r=>"all",r=>"Total network"],partner:["Partner",r=>r.partner_id,r=>`<b>${esc(r.partner_name)}</b> <span class="mut">${esc(r.partner_id)}${r.company?" · "+esc(r.company):""}</span>`],
+  offer:["Offer",r=>String(r.offer_id??"—"),r=>`<b>${r.offer_id??"—"}</b> · ${esc(r.offer_name??"custom URL")}`],advertiser:["Advertiser",r=>r.advertiser_id||"—",r=>esc(r.advertiser_name||"No advertiser")],
+  source:["Source (s1)",r=>r.source,r=>esc(r.source)],s2:["Campaign (s2)",r=>r.s2,r=>esc(r.s2)],country:["Country",r=>r.country,r=>esc(r.country)],day:["Day",r=>r.day,r=>esc(r.day)]};
+let CUBE=[];
+async function report(){const el=$("v-"+(role==="partner"?"mine":"report"));el.innerHTML=`<p class="mut">Loading…</p>`;
+  const P=role==="partner";const {data,error}=await sb.rpc(P?"partner_cube":"report_cube",{p_start:$("d1").value,p_end:$("d2").value});
   if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
-  const by={};data.forEach(r=>{(by[r.partner_id]??={id:r.partner_id,name:r.partner_name,co:r.company,m:r.margin_pct,rows:[]}).rows.push(r)});
-  const s=a=>a.reduce((t,r)=>({c:t.c+ +r.clicks,p:t.p+ +r.paid_clicks,g:t.g+ +r.gross,pay:t.pay+ +r.payout,net:t.net+ +r.net}),{c:0,p:0,g:0,pay:0,net:0});
-  const T=s(data);
-  const row=(lab,t,cls,mg)=>`<tr class="${cls}"><td>${lab}</td><td>${n(t.c)}</td><td>${n(t.p)}</td><td>${m$(t.g)}</td><td class="pay">${m$(t.pay)}</td><td class="net">${m$(t.net)}</td><td>${mg}</td><td>${m$(t.c?t.g/t.c:0)}</td></tr>`;
-  let h=row("All partners",T,"tot",T.g?(100*T.net/T.g).toFixed(1)+"%":"—");
-  Object.values(by).forEach(p=>{const t=s(p.rows),ex=open.has(p.id);
-    h+=row(`<button class="plus" data-p="${esc(p.id)}">${ex?"−":"+"}</button><b>${esc(p.name)}</b> <span class="mut">${esc(p.id)}${p.co?" · "+esc(p.co):""}</span>`,t,"",`<input class="num" type="number" min="0" max="100" data-m="${esc(p.id)}" value="${p.m??""}" placeholder="def">%`);
-    if(ex)p.rows.forEach(r=>{h+=row(`${r.offer_id??"—"} · ${esc(r.offer_name??"custom URL")}`,{c:+r.clicks,p:+r.paid_clicks,g:+r.gross,pay:+r.payout,net:+r.net},"sub",r.final_share==null?"":r.final_share+"% final")})});
-  el.innerHTML=`<h1>${T.g?m$(T.net)+" kept from "+m$(T.g):"No revenue yet in this range"}</h1>
-  <div class="figs"><div><b>${n(T.c)}</b><span>clicks</span></div><div><b>${n(T.p)}</b><span>paid clicks</span></div><div><b>${m$(T.g)}</b><span>gross revenue</span></div><div><b class="pay">${m$(T.pay)}</b><span>partner payouts</span></div><div><b class="net">${m$(T.net)}</b><span>ClickX keeps</span></div></div>
-  <div class="scroll"><table style="min-width:820px"><thead><tr><th>Partner</th><th>Clicks</th><th>Paid clicks</th><th>Gross revenue</th><th>Partner payout</th><th>ClickX net</th><th>Margin</th><th>Rev / click</th></tr></thead><tbody>${h}</tbody></table></div>
-  <p class="mut" style="font-size:13px">Revenue is the OfferBucks estimate until their final daily number arrives, then it's replaced. Margin changes apply to new revenue only. Bot clicks are excluded.</p>`;
-  el.querySelectorAll(".plus").forEach(b=>b.onclick=()=>{const p=b.dataset.p;open.has(p)?open.delete(p):open.add(p);report()});
-  el.querySelectorAll("[data-m]").forEach(i=>i.onchange=async()=>{const v=i.value.trim();await sb.from("partners").update({margin_pct:v===""?null:+v}).eq("id",i.dataset.m);await loadPartners()});
+  CUBE=(data||[]).map(r=>P?{...r,gross:+r.earnings,payout:+r.earnings,net:0}:r);if(P&&(RS.by==="partner"||RS.by==="advertiser")){RS.by="offer";RS.then="source"}
+  drawReport()}
+function drawReport(){const P=role==="partner";const el=$("v-"+(P?"mine":"report"));
+  const dims=Object.keys(DIMS).filter(k=>!P||!["partner","advertiser"].includes(k));
+  const F=RS.f,uniq=k=>[...new Map(CUBE.map(r=>[DIMS[k][1](r),r])).values()];
+  const opt=(k,v)=>`<option value="">All</option>`+uniq(k).map(r=>{const id=DIMS[k][1](r);return `<option value="${esc(id)}" ${id===v?"selected":""}>${DIMS[k][2](r).replace(/<[^>]+>/g,"")}</option>`}).join("");
+  const rows=CUBE.filter(r=>(!F.partner||r.partner_id===F.partner)&&(!F.offer||String(r.offer_id)===F.offer)&&(!F.advertiser||(r.advertiser_id||"—")===F.advertiser)&&(!F.source||r.source.toLowerCase().includes(F.source.toLowerCase()))&&(!F.country||r.country===F.country));
+  const agg=a=>a.reduce((t,r)=>({c:t.c+ +r.clicks,v:t.v+ +r.converted,s:t.s+ +r.payable,g:t.g+ +r.gross,pay:t.pay+ +r.payout,net:t.net+ +r.net}),{c:0,v:0,s:0,g:0,pay:0,net:0});
+  const T=agg(rows);const pct=(a,b)=>b?(100*a/b).toFixed(1)+"%":"—";const epc=(a,b)=>b?"$"+(a/b).toFixed(3):"—";
+  const groups=k=>{const G={};rows.forEach(r=>{const id=DIMS[k][1](r);(G[id]??={id,lab:DIMS[k][2](r),rows:[]}).rows.push(r)});return Object.values(G).map(g=>({...g,t:agg(g.rows)}))};
+  const pass=t=>(!RS.min.c||t.c>=+RS.min.c)&&(!RS.min.s||t.s>=+RS.min.s)&&(!RS.min.r||t.g>=+RS.min.r);
+  const key={c:t=>t.c,s:t=>t.s,cr:t=>t.c?t.v/t.c:0,g:t=>t.g,epc:t=>t.c?t.g/t.c:0,pay:t=>t.pay,net:t=>t.net,m:t=>t.g?t.net/t.g:0};
+  const srt=a=>a.sort((x,y)=>RS.dir*((key[RS.sort]||key.g)(x.t)-(key[RS.sort]||key.g)(y.t))||(RS.by==="day"?String(y.id).localeCompare(String(x.id)):0));
+  const cols=P?[["c","Clicks"],["s","Payable"],["cr","Conv. rate"],["g","Earnings"],["epc","EPC"]]:[["c","Clicks"],["s","Payable"],["cr","Conv. rate"],["g","Gross revenue"],["epc","EPC"],["pay","Partner payout"],["net","ClickX net"],["m","Margin"]];
+  const cells=t=>P?`<td>${n(t.c)}</td><td>${n(t.s)}</td><td>${pct(t.v,t.c)}</td><td class="pay">${m$(t.g)}</td><td>${epc(t.g,t.c)}</td>`
+    :`<td>${n(t.c)}</td><td>${n(t.s)}</td><td>${pct(t.v,t.c)}</td><td><b>${m$(t.g)}</b></td><td>${epc(t.g,t.c)}</td><td class="pay">${m$(t.pay)}</td><td class="net">${m$(t.net)}</td><td>${pct(t.net,t.g)}</td>`;
+  const top=srt(groups(RS.by).filter(g=>pass(g.t)));
+  let h=`<tr class="tot"><td>All${rows.length!==CUBE.length?" (filtered)":""}</td>${cells(T)}</tr>`;
+  top.forEach(g=>{const k=RS.by+":"+g.id,ex=open.has(k);h+=`<tr><td>${RS.then?`<button class="plus" data-x="${esc(k)}">${ex?"−":"+"}</button>`:""}${g.lab}</td>${cells(g.t)}</tr>`;
+    if(ex&&RS.then){const G={};g.rows.forEach(r=>{const id=DIMS[RS.then][1](r);(G[id]??={id,lab:DIMS[RS.then][2](r),rows:[]}).rows.push(r)});
+      srt(Object.values(G).map(x=>({...x,t:agg(x.rows)}))).forEach(x=>{h+=`<tr class="sub"><td>${x.lab}</td>${cells(x.t)}</tr>`})}});
+  const seg=dims.map(k=>`<button data-by="${k}" class="${RS.by===k?"on":""}">${k==="network"?"Network":DIMS[k][0].replace(/ \(.*/,"")}</button>`).join("");
+  el.innerHTML=`<h1>${P?m$(T.g)+" earned":T.g?m$(T.net)+" kept from "+m$(T.g):"No revenue yet in this range"}</h1>
+  ${P?`<div class="paybar"><b>Paid Net ${ME.pay_terms_days}</b> on collected revenue: you're paid your share of what the advertiser actually pays us, ${ME.pay_terms_days} days after the end of the month it was earned.</div>`:""}
+  <div class="figs"><div><b>${n(T.c)}</b><span>clicks</span></div><div><b>${n(T.s)}</b><span>payable (sales / leads)</span></div><div><b>${pct(T.v,T.c)}</b><span>click → payable</span></div>
+  ${P?`<div><b class="pay">${m$(T.g)}</b><span>your estimated earnings</span></div><div><b>${epc(T.g,T.c)}</b><span>earnings per click</span></div>`
+  :`<div><b>${m$(T.g)}</b><span>gross revenue</span></div><div><b>${epc(T.g,T.c)}</b><span>EPC (gross)</span></div><div><b class="pay">${m$(T.pay)}</b><span>partner payouts · ${epc(T.pay,T.c)} EPC</span></div><div><b class="net">${m$(T.net)}</b><span>ClickX keeps · ${pct(T.net,T.g)}</span></div>`}</div>
+  <div class="bar" style="margin:4px 0"><span style="font-size:13px;font-weight:600">View by</span><div class="seg">${seg}</div>
+   <label style="display:flex;flex-direction:row;gap:6px;align-items:center;font-size:13px">then + by<select id="rthen"><option value="">— nothing —</option>${dims.filter(k=>k!==RS.by&&k!=="network").map(k=>`<option value="${k}" ${RS.then===k?"selected":""}>${DIMS[k][0]}</option>`).join("")}</select></label></div>
+  <div class="filters">${P?"":`<label>Partner<select data-f="partner">${opt("partner",F.partner)}</select></label><label>Advertiser<select data-f="advertiser">${opt("advertiser",F.advertiser)}</select></label>`}
+   <label>Offer<select data-f="offer">${opt("offer",F.offer)}</select></label><label>Source contains<input data-f="source" value="${esc(F.source)}" placeholder="e.g. fb" style="width:9em"></label><label>Country<select data-f="country">${opt("country",F.country)}</select></label>
+   <label>Min clicks<input data-min="c" class="num" type="number" min="0" value="${RS.min.c}"></label><label>Min payable<input data-min="s" class="num" type="number" min="0" value="${RS.min.s}"></label><label>Min ${P?"earnings":"revenue"} $<input data-min="r" class="num" type="number" min="0" step="0.01" value="${RS.min.r}"></label>
+   <button class="ghost" id="rclr" style="min-height:34px">Clear filters</button></div>
+  <div class="scroll"><table style="min-width:${P?620:980}px"><thead><tr><th>${DIMS[RS.by][0]}</th>${cols.map(([k,l])=>`<th class="s ${RS.sort===k?"on":""}" data-s="${k}">${l}${RS.sort===k?(RS.dir<0?" ▼":" ▲"):""}</th>`).join("")}</tr></thead><tbody>${h}</tbody></table></div>
+  <p class="mut" style="font-size:13px">Payable = paid ad clicks the advertiser credits (your sales / leads). Conv. rate = clicks that produced at least one payable event. EPC = ${P?"earnings":"revenue"} ÷ clicks. Days are New York time. Bot clicks are excluded. Click a column to sort; press + to break a row down.</p>`;
+  el.querySelectorAll("[data-by]").forEach(b=>b.onclick=()=>{RS.by=b.dataset.by;if(RS.then===RS.by||(!RS.then&&RS.by==="network"))RS.then=RS.by==="partner"?"offer":"partner";if(P&&RS.then==="partner")RS.then="source";drawReport()});
+  $("rthen").onchange=e=>{RS.then=e.target.value;drawReport()};
+  el.querySelectorAll("[data-f]").forEach(i=>i[i.tagName==="INPUT"?"onchange":"onchange"]=()=>{RS.f[i.dataset.f]=i.value;drawReport()});
+  el.querySelectorAll("[data-min]").forEach(i=>i.onchange=()=>{RS.min[i.dataset.min]=i.value;drawReport()});
+  $("rclr").onclick=()=>{RS.f={partner:"",offer:"",advertiser:"",source:"",country:""};RS.min={c:"",s:"",r:""};drawReport()};
+  el.querySelectorAll("[data-s]").forEach(t=>t.onclick=()=>{if(RS.sort===t.dataset.s)RS.dir*=-1;else{RS.sort=t.dataset.s;RS.dir=-1}drawReport()});
+  el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{const k=b.dataset.x;open.has(k)?open.delete(k):open.add(k);drawReport()});
 }
 
 /* ---------- offers & links ---------- */
@@ -205,11 +247,14 @@ async function advView(){const el=$("v-adv");
 }
 
 /* ---------- partners ---------- */
+let LOGINS={};
+const genPw=()=>{const a="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789";const r=crypto.getRandomValues(new Uint32Array(12));return [...r].map(x=>a[x%a.length]).join("")};
 async function partnersView(){await loadPartners();const el=$("v-partners");
+  try{const {data}=await sb.functions.invoke("partner-login",{body:{action:"status"}});LOGINS={};(data?.logins||[]).forEach(l=>LOGINS[l.id]=l)}catch(e){}
   const amSel=(id,v)=>`<select ${id}><option value="">— none —</option>${team.map(t=>`<option value="${esc(t.email)}" ${t.email===v?"selected":""}>${esc(t.name||t.email)}</option>`).join("")}</select>`;
   const nextId="P"+String(Math.max(0,...partners.map(p=>+(p.id.match(/\d+/)||[0])[0]).filter(x=>x<999))+1).padStart(3,"0");
   let rows="";partners.forEach(p=>{const ex=open.has("p"+p.id);
-    rows+=`<tr><td><button class="plus" data-pp="${esc(p.id)}">${ex?"−":"+"}</button><b>${esc(p.id)}</b></td><td>${esc(p.name)}</td><td>${esc(p.company||"")}</td><td>${esc(p.email||"")}</td><td>${p.margin_pct??"default"}${p.margin_pct!=null?"%":""}</td><td>${esc(p.status||"active")}</td><td>${p.user_id?(p.terms_accepted_at?"signed in · terms accepted":"signed in · terms pending"):"not yet"}</td></tr>`;
+    rows+=`<tr><td><button class="plus" data-pp="${esc(p.id)}">${ex?"−":"+"}</button><b>${esc(p.id)}</b></td><td>${esc(p.name)}</td><td>${esc(p.company||"")}</td><td>${esc(p.email||"")}</td><td>${p.margin_pct??"default"}${p.margin_pct!=null?"%":""}</td><td>${esc(p.status||"active")}</td><td>${(()=>{const L=LOGINS[p.id];if(!p.email)return '<span class="mut">no email</span>';if(!L||!L.has_login)return '<span class="mut">no login yet</span>';return (L.has_password?"password set":"code login")+" · "+(L.last_sign_in?"last in "+new Date(L.last_sign_in).toLocaleDateString():"never signed in")+(p.terms_accepted_at?" · terms ✓":"")})()}</td></tr>`;
     if(ex)rows+=`<tr class="sub"><td colspan="7" style="text-align:left;padding-left:44px"><div class="card" data-pe="${esc(p.id)}" style="margin:6px 0;background:var(--bg)"><div class="bar" style="margin:0">
       <label>Name<input class="e-n" value="${esc(p.name)}"></label><label>Company<input class="e-c" value="${esc(p.company||"")}"></label><label>Login email<input class="e-e" type="email" value="${esc(p.email||"")}"></label>
       <label>Margin %<input class="e-m num" type="number" min="0" max="100" value="${p.margin_pct??""}" placeholder="def"></label>
@@ -217,10 +262,11 @@ async function partnersView(){await loadPartners();const el=$("v-partners");
       ${role==="admin"?`<label>Account manager${amSel('class="e-a"',p.account_manager)}</label>`:""}
       <label>Payout method<input class="e-pm" value="${esc(p.payout_method||"")}" placeholder="ACH, wire, PayPal"></label>
       <label style="flex:1 1 16em">Notes<input class="e-no" value="${esc(p.notes||"")}"></label></div>
+      <div class="bar" style="border-top:1px solid var(--ln);padding-top:10px"><b style="font-size:14px">Login</b><label>Password<input class="e-pw" value="" placeholder="8+ characters" style="width:12em"></label><button class="ghost e-gen" style="min-height:34px">Generate</button><button class="e-setpw">${LOGINS[p.id]?.has_login?"Set new password":"Create login"}</button><button class="ghost e-copy" style="min-height:34px" disabled>Copy login details</button></div>
       <div class="bar"><button class="e-save">Save</button><button class="ghost e-inv" ${p.email?"":"disabled"}>Email sign-in invite</button><span class="msg"></span><span class="sp"></span><span class="mut" style="font-size:13px">Terms accepted: ${p.terms_accepted_at?new Date(p.terms_accepted_at).toLocaleString():"not yet"}</span></div></div></td></tr>`});
-  el.innerHTML=`<h1>Partners</h1><p class="mut">Add a partner, then press <b>Email sign-in invite</b>. They get a branded email with a code, sign in at intentcalls.com/partners, accept the partner agreement, and see their links and earnings. Press + on any partner to edit them.</p>
+  el.innerHTML=`<h1>Partners</h1><p class="mut">Add a partner, then press + on their row. Under <b>Login</b>, press Generate and Create login, then Copy login details and send them. Or use <b>Email sign-in invite</b> to email them a sign-in code. On first sign-in they accept the partner agreement, then see their links and earnings.</p>
   <div class="card"><div class="bar" style="margin:0"><label>Partner ID<input id="pi" value="${nextId}"></label><label>Name<input id="pn" placeholder="Jane Smith"></label><label>Company<input id="pc" placeholder="Acme Media LLC"></label><label>Login email<input id="pe" type="email" placeholder="them@acme.com"></label><label>Margin %<input id="pm" class="num" type="number" placeholder="def"></label>${role==="admin"?`<label>Account manager${amSel('id="pam"',"")}</label>`:""}<label style="display:flex;gap:6px;align-items:center;flex-direction:row"><input type="checkbox" id="pinv" checked style="min-height:0"> Email invite now</label><button id="padd">Add partner</button><span id="pmsg" class="msg"></span></div></div>
-  <div class="scroll"><table style="min-width:860px"><thead><tr><th>ID</th><th>Name</th><th>Company</th><th>Login email</th><th>Margin</th><th>Status</th><th>Sign-in</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  <div class="scroll"><table style="min-width:860px"><thead><tr><th>ID</th><th>Name</th><th>Company</th><th>Login email</th><th>Margin</th><th>Status</th><th>Login</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   const invite=async(email)=>{const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true,emailRedirectTo:"https://intentcalls.com/partners/"}});return error};
   $("padd").onclick=async()=>{const email=$("pe").value.trim().toLowerCase()||null;
     const r=await sb.from("partners").insert({id:$("pi").value.trim().toUpperCase(),name:$("pn").value.trim(),company:$("pc").value.trim()||null,email,margin_pct:$("pm").value===""?null:+$("pm").value,account_manager:role==="manager"?myEmail:($("pam")?.value||null)});
@@ -231,6 +277,13 @@ async function partnersView(){await loadPartners();const el=$("v-partners");
   el.querySelectorAll(".card[data-pe]").forEach(c=>{const id=c.dataset.pe,msg=c.querySelector(".msg"),q=k=>c.querySelector(k);
     q(".e-save").onclick=async()=>{const u={name:q(".e-n").value.trim(),company:q(".e-c").value.trim()||null,email:q(".e-e").value.trim().toLowerCase()||null,margin_pct:q(".e-m").value===""?null:+q(".e-m").value,status:q(".e-s").value,payout_method:q(".e-pm").value.trim()||null,notes:q(".e-no").value.trim()||null};if(q(".e-a"))u.account_manager=q(".e-a").value||null;
       msg.textContent="Saving…";const r=await sb.from("partners").update(u).eq("id",id);msg.textContent=r.error?r.error.message:"Saved.";if(!r.error){await loadPartners()}};
+    q(".e-gen").onclick=()=>{q(".e-pw").value=genPw()};
+    q(".e-setpw").onclick=async()=>{const pw=q(".e-pw").value.trim();if(pw.length<8){msg.textContent="Password needs 8+ characters. Press Generate.";return}
+      msg.textContent="Saving login…";const {data,error}=await sb.functions.invoke("partner-login",{body:{action:"set_password",partner_id:id,password:pw}});
+      if(error||data?.error){let m=data?.error||error.message;try{m=(await error.context.json()).error||m}catch(e){}msg.textContent=m;return}
+      msg.textContent=(data.created?"Login created.":"Password updated.")+" Now copy the login details and send them.";const b=q(".e-copy");b.disabled=false;
+      b.onclick=async()=>{const em=q(".e-e").value.trim().toLowerCase();const t=`Your Intent Calls Partner Network login\n\nSign in: https://intentcalls.com/partners/\nEmail: ${em}\nPassword: ${pw}\n\nPress "Sign in with a password instead", then change your password with the Password button at the top.`;
+        try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch(e){b.textContent="Copy failed"}}};
     q(".e-inv").onclick=async()=>{const em=q(".e-e").value.trim().toLowerCase();if(!em)return;msg.textContent="Sending…";const e=await invite(em);msg.textContent=e?e.message:"Invite emailed to "+em+"."}});
 }
 async function loadTeam(){const r=await sb.from("team").select("*").order("role").order("email");team=r.data||[]}
@@ -273,15 +326,7 @@ async function myLinks(){const el=$("v-mylinks");const {data,error}=await sb.rpc
   el.innerHTML=`<h1>Your tracking links</h1><p class="mut">Use these links in your ads. Replace {placement}, {campaign} and {ad} with your own sub IDs (s1 to s5), or remove them. Results by s1 show in My earnings.</p>
   <div class="scroll"><table style="min-width:640px"><thead><tr><th>Offer</th><th style="text-align:left">Your link</th></tr></thead><tbody>${(data||[]).map(o=>`<tr><td><b>${o.id}</b> · ${esc(o.name)}</td><td style="text-align:left"><code>${esc(L(o.id))}</code> <button class="ghost cp" data-u="${esc(L(o.id))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`).join("")||'<tr><td colspan="2" class="mut">No active offers right now.</td></tr>'}</tbody></table></div>`;
   el.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.u);b.textContent="Copied"}catch(e){b.textContent="Select it"}});}
-async function mine(){const el=$("v-mine");const {data,error}=await sb.rpc("partner_report",{p_start:$("d1").value,p_end:$("d2").value});
-  if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
-  const by={};let T={c:0,p:0,e:0};data.forEach(r=>{const k=r.offer_id??0;(by[k]??={name:r.offer_name,c:0,p:0,e:0,subs:[]});by[k].c+= +r.clicks;by[k].p+= +r.paid_clicks;by[k].e+= +r.earnings;by[k].subs.push(r);T.c+= +r.clicks;T.p+= +r.paid_clicks;T.e+= +r.earnings});
-  let h="";Object.entries(by).forEach(([k,o])=>{const ex=open.has("m"+k);h+=`<tr><td><button class="plus" data-k="${k}">${ex?"−":"+"}</button><b>${esc(o.name||"Other")}</b></td><td>${n(o.c)}</td><td>${n(o.p)}</td><td class="pay">${m$(o.e)}</td><td>${m$(o.c?o.e/o.c:0)}</td></tr>`;
-    if(ex)o.subs.forEach(s=>{h+=`<tr class="sub"><td>s1: ${esc(s.s1||"(none)")}</td><td>${n(s.clicks)}</td><td>${n(s.paid_clicks)}</td><td class="pay">${m$(s.earnings)}</td><td>${m$(s.clicks?s.earnings/s.clicks:0)}</td></tr>`})});
-  el.innerHTML=`<h1>${m$(T.e)} earned</h1><div class="paybar"><b>Paid Net ${ME.pay_terms_days}</b> on collected revenue: you're paid your share of what the advertiser actually pays us, ${ME.pay_terms_days} days after the end of the month it was earned.</div><div class="figs"><div><b>${n(T.c)}</b><span>clicks</span></div><div><b>${n(T.p)}</b><span>paid clicks</span></div><div><b class="pay">${m$(T.e)}</b><span>your estimated earnings</span></div><div><b>${m$(T.c?T.e/T.c:0)}</b><span>per click</span></div></div>
-  <div class="scroll"><table style="min-width:520px"><thead><tr><th>Offer</th><th>Clicks</th><th>Paid clicks</th><th>Earnings</th><th>Per click</th></tr></thead><tbody>${h||'<tr><td colspan="5" class="mut">No clicks in this range.</td></tr>'}</tbody></table></div>
-  <p class="mut" style="font-size:13px">Estimates update within minutes; final numbers settle daily. Press + to see results by placement (s1).</p>`;
-  el.querySelectorAll(".plus").forEach(b=>b.onclick=()=>{const k="m"+b.dataset.k;open.has(k)?open.delete(k):open.add(k);mine()});}
+async function mine(){return report()}
 
 sb.auth.onAuthStateChange((ev)=>{if(ev==="SIGNED_OUT"&&!$("app").hidden)location.reload()});
 boot();
