@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Apply · Intent Calls Partner Network</title>
+<meta name="description" content="Apply to join the Intent Calls Partner Network.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/legal.css">
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.grid .full{grid-column:1/-1}
+label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
+label.f small{font-weight:400;color:var(--mut)}
+input,select,textarea{font:15px Inter,sans-serif;padding:10px 11px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:80px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;gap:6px;align-items:center;border:1px solid var(--ln);border-radius:20px;padding:6px 12px;font-size:14px;cursor:pointer}
+.chips input{width:auto}
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:18px 0}
+.agree input{width:auto;margin-top:4px}
+button{font:600 16px Inter,sans-serif;background:var(--or);color:#fff;border:0;border-radius:8px;padding:13px 24px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.msg{margin-top:12px;font-size:15px}.err{color:#d23b2a}
+.done{background:var(--pn);border-left:4px solid #1f9a55;padding:18px 20px;margin:24px 0}
+.hp{position:absolute;left:-5000px}
+@media(max-width:640px){.grid{grid-template-columns:1fr}}
+</style>
+</head><body>
+<div class="top"><div class="w"><a class="logo" href="/">Intent Calls<span>Partner Network</span></a><span class="sp"></span><a class="l" href="/partners/">Partner sign in</a></div></div>
+<main class="w">
+<h1>Apply to the Partner Network</h1>
+<p class="mut">Run our offers, track every click in real time, and get paid on what you drive. Tell us about your traffic; we review applications within one business day.</p>
+
+<div class="key"><b>How partners get paid</b>You earn your share of the revenue the advertiser actually pays us, minus our margin, on the advertiser's payment terms plus 5 days (today <b>Net 50</b>). Dashboard numbers are estimates until paid.</div>
+
+<form id="f" novalidate>
+<div class="grid">
+  <label class="f">Full name<input name="name" required autocomplete="name"></label>
+  <label class="f">Company <small>(optional)</small><input name="company" autocomplete="organization"></label>
+  <label class="f">Email <small>you'll sign in with this</small><input name="email" type="email" required autocomplete="email"></label>
+  <label class="f">Phone<input name="phone" type="tel" autocomplete="tel"></label>
+  <label class="f">Website or main channel<input name="website" placeholder="https://"></label>
+  <label class="f">Country<input name="country" autocomplete="country-name" placeholder="United States"></label>
+  <div class="full"><span style="font-weight:600;font-size:14px">Traffic sources you'll use</span>
+    <div class="chips" id="src">
+      <label><input type="checkbox" value="Meta">Meta</label><label><input type="checkbox" value="Google">Google</label><label><input type="checkbox" value="TikTok">TikTok</label>
+      <label><input type="checkbox" value="Native">Native (Taboola, Outbrain…)</label><label><input type="checkbox" value="Push">Push</label><label><input type="checkbox" value="Email">Email</label>
+      <label><input type="checkbox" value="SEO / content">SEO / content</label><label><input type="checkbox" value="Social organic">Social organic</label><label><input type="checkbox" value="Other">Other</label>
+    </div></div>
+  <label class="f">Monthly ad spend<select name="monthly_spend"><option value="">Choose…</option><option>Under $5k</option><option>$5k–$25k</option><option>$25k–$100k</option><option>$100k–$500k</option><option>$500k+</option></select></label>
+  <label class="f">Experience with search / RSoC arbitrage<select name="experience"><option value="">Choose…</option><option>New to it</option><option>Under 1 year</option><option>1–3 years</option><option>3+ years</option></select></label>
+  <label class="f">Verticals you run<input name="verticals" placeholder="Solar, legal, finance…"></label>
+  <label class="f">Preferred payout<select name="payout_method"><option value="">Choose…</option><option>ACH</option><option>Wire</option><option>PayPal</option><option>Other</option></select></label>
+  <label class="f full">How did you hear about us?<input name="heard_from"></label>
+  <label class="f full">Anything else we should know?<textarea name="notes"></textarea></label>
+</div>
+<input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<label class="agree"><input type="checkbox" id="agree"><span>I have read and agree to the <a href="/partners/agreement.html" target="_blank">Partner Program Agreement</a>, <a href="/terms.html" target="_blank">Terms of Use</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>, including being paid only on revenue the advertiser actually pays, on the advertiser's terms plus 5 days.</span></label>
+<button id="go" disabled>Submit application</button>
+<p id="m" class="msg"></p>
+</form>
+<div id="done" class="done" hidden><b>Application received.</b><br>We'll review it within one business day. Once approved, you'll get an email from Intent Calls Partners with a sign-in code. Sign in at <a href="/partners/">intentcalls.com/partners</a> to get your tracking links.</div>
+</main>
+<footer><div class="w"><span>© 2026 Intent Calls, LLC</span><span class="sp"></span><a href="/partners/agreement.html">Partner agreement</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></div></footer>
+<script>
+const f=document.getElementById("f"),go=document.getElementById("go"),m=document.getElementById("m");
+document.getElementById("agree").onchange=e=>go.disabled=!e.target.checked;
+f.onsubmit=async e=>{e.preventDefault();m.textContent="";m.className="msg";
+  const d=Object.fromEntries(new FormData(f));d.agree=document.getElementById("agree").checked;
+  d.traffic_sources=[...document.querySelectorAll("#src input:checked")].map(i=>i.value);
+  if(!d.name.trim()||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())){m.textContent="Please add your name and a valid email.";m.className="msg err";return}
+  go.disabled=true;go.textContent="Sending…";
+  try{const r=await fetch("https://hobdvsauyrtekgsyzlvm.supabase.co/rest/v1/rpc/submit_partner_application",{method:"POST",headers:{apikey:"sb_publishable_zbx64WJUmbpWDnI3Kmy4nQ_WZi1zajL","content-type":"application/json"},body:JSON.stringify({p:d})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||"Something went wrong")}
+    f.hidden=true;document.getElementById("done").hidden=false;window.scrollTo(0,0)}
+  catch(err){m.textContent=err.message;m.className="msg err";go.disabled=false;go.textContent="Submit application"}};
+</script>
+</body></html>
