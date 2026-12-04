@@ -99,7 +99,7 @@ async function boot(){
   const {data:adm}=await sb.from("admins").select("user_id").eq("user_id",session.user.id);
   if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();}
   else{const {data:me}=await sb.rpc("my_partner");if(me&&me.length){role="partner";$("who").textContent=me[0].name+" · "+me[0].id}else{$("v-report").innerHTML=`<h1>Account not set up yet</h1><p class="mut">Ask ClickX to link your email to a partner account.</p>`;$("datebar").hidden=true;return}}
-  const tabs=role==="admin"?[["report","Report"],["links","Links"],["partners","Partners"],["recon","OfferBucks check"]]:[["mine","My earnings"]];
+  const tabs=role==="admin"?[["report","Report"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"]]:[["mine","My earnings"]];
   $("nav").innerHTML=tabs.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join("");
   addEventListener("hashchange",route);setRange(7);route();
 }
@@ -132,35 +132,40 @@ async function report(){
   el.querySelectorAll("[data-m]").forEach(i=>i.onchange=async()=>{const v=i.value.trim();await sb.from("partners").update({margin_pct:v===""?null:+v}).eq("id",i.dataset.m);await loadPartners()});
 }
 
-/* ---------- links ---------- */
+/* ---------- offers & links ---------- */
 async function links(){
   const el=$("v-links");
-  const {data:L,error}=await sb.from("links").select("*,link_destinations(*)").order("created_at",{ascending:false});
+  const {data:D,error}=await sb.from("offer_destinations").select("*").order("position");
   if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
-  const oopt=sel=>offers.map(o=>`<option value="${o.id}" ${o.id==sel?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("");
-  const popt=sel=>partners.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?"selected":""}>${esc(p.name)} (${esc(p.id)})</option>`).join("");
-  const card=l=>{const d=[...(l.link_destinations||[])].sort((a,b)=>a.position-b.position);while(d.length<4)d.push({position:d.length+1,weight:0});
-    const tot=d.reduce((a,x)=>a+(+x.weight||0),0);
-    return `<div class="card" data-slug="${esc(l.slug)}"><div class="bar" style="margin:0 0 8px"><b style="font-size:17px">${esc(l.name||l.slug)}</b><code>${esc(SHORT_BASE+l.slug)}</code><button class="ghost cp" data-u="${esc(SHORT_BASE+l.slug)}">Copy</button><span class="sp"></span><label>Partner<select class="lp">${popt(l.partner_id)}</select></label><label>Status<select class="ls"><option ${l.status==="active"?"selected":""}>active</option><option ${l.status==="paused"?"selected":""}>paused</option></select></label></div>
-    ${d.map(x=>`<div class="dest" data-pos="${x.position}"><b>${x.position}</b><select class="dt"><option value="">— none —</option>${oopt(x.offer_id)}<option value="url" ${x.custom_url?"selected":""}>Custom URL…</option></select><input class="du" placeholder="https://… use {click_id} {partner_id} {s1}" value="${esc(x.custom_url||"")}" ${x.custom_url?"":"hidden"}><input class="dk" placeholder="keywords (optional)" value="${esc(x.kw||"")}" ${x.custom_url?"hidden":""}><label style="display:flex;gap:4px;align-items:center;font-size:13px"><input class="dw num" type="number" min="0" max="100" value="${x.weight||0}">%</label></div>`).join("")}
-    <div class="bar"><span class="mut" style="font-size:13px">Split adds to <b class="tot">${tot}</b>% (shares are relative, so 70/30 sends 70% and 30%).</span><span class="sp"></span><button class="sv">Save</button><span class="msg"></span></div></div>`};
-  el.innerHTML=`<h1>Short links</h1><p class="mut">Each link can rotate up to 4 destinations by percentage. Partners add <code>?s1=…&amp;s2=…</code> up to s5.</p>
-  <div class="card"><div class="bar" style="margin:0"><label>New link slug<input id="ns" placeholder="acme-solar" pattern="[a-z0-9-]+"></label><label>Name<input id="nn" placeholder="Acme · Solar"></label><label>Partner<select id="np">${popt()}</select></label><label>First offer<select id="no">${oopt(104)}</select></label><button id="nadd">Create link</button><span id="nmsg" class="msg"></span></div></div>
-  ${(L||[]).map(card).join("")||'<p class="mut">No links yet.</p>'}`;
-  $("nadd").onclick=async()=>{const slug=$("ns").value.trim().toLowerCase();if(!/^[a-z0-9-]{2,40}$/.test(slug)){$("nmsg").textContent="Use 2–40 lowercase letters, numbers or dashes.";return}
-    let r=await sb.from("links").insert({slug,name:$("nn").value||slug,partner_id:$("np").value});if(r.error){$("nmsg").textContent=r.error.message;return}
-    await sb.from("link_destinations").insert({link_slug:slug,position:1,offer_id:+$("no").value,weight:100});links()};
+  const by={};(D||[]).forEach(d=>(by[d.offer_id]??=[]).push(d));
+  const sel=$("lbp")?.value||partners[0]?.id||"P001";
+  const oopt=v=>offers.map(o=>`<option value="${o.id}" ${o.id==v?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("");
+  const popt=partners.map(p=>`<option value="${esc(p.id)}" ${p.id===sel?"selected":""}>${esc(p.name)} (${esc(p.id)})</option>`).join("");
+  const link=(o,p)=>`${SHORT_BASE}${o}/${p}?s1={placement}&s2={campaign}&s3={ad}`;
+  const row=o=>{const d=[...(by[o.id]||[])];while(d.length<4)d.push({position:d.length+1,weight:0});const ex=open.has("o"+o.id);
+    const split=d.filter(x=>(x.target_offer_id||x.custom_url)&&x.weight>0).map(x=>x.custom_url?"Custom "+x.weight:(x.target_offer_id+" "+x.weight)).join(" / ");
+    let h=`<tr><td><button class="plus" data-o="${o.id}">${ex?"−":"+"}</button><b>${o.id}</b> · ${esc(o.name)}</td><td style="text-align:left" class="mut">${esc(split)}</td><td style="text-align:left"><code>${esc(link(o.id,sel))}</code> <button class="ghost cp" data-u="${esc(link(o.id,sel))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`;
+    if(ex)h+=`<tr class="sub"><td colspan="3" style="text-align:left;padding-left:44px"><div class="card" data-oid="${o.id}" style="margin:6px 0;background:var(--bg)">
+      <b>Where offer ${o.id} sends traffic</b> <span class="mut" style="font-size:13px">up to 4 destinations; % are shares of clicks</span>
+      ${d.map(x=>`<div class="dest" data-pos="${x.position}"><b>${x.position}</b><select class="dt"><option value="">— none —</option>${oopt(x.target_offer_id)}<option value="url" ${x.custom_url?"selected":""}>Custom URL…</option></select><input class="du" placeholder="https://… use {click_id} {partner_id} {s1}" value="${esc(x.custom_url||"")}" ${x.custom_url?"":"hidden"}><input class="dk" placeholder="keywords (optional)" value="${esc(x.kw||"")}" ${x.custom_url?"hidden":""}><label style="display:flex;gap:4px;align-items:center;font-size:13px"><input class="dw num" type="number" min="0" max="100" value="${x.weight||0}">%</label></div>`).join("")}
+      <div class="bar"><span class="mut" style="font-size:13px">Total <b class="tot">${d.reduce((a,x)=>a+(+x.weight||0),0)}</b>%</span><span class="sp"></span><label style="flex-direction:row;display:flex;gap:6px;align-items:center">Status<select class="os"><option ${o.status==="active"?"selected":""}>active</option><option ${o.status==="paused"?"selected":""}>paused</option></select></label><button class="sv">Save</button><span class="msg"></span></div></div></td></tr>`;
+    return h};
+  el.innerHTML=`<h1>Offers &amp; links</h1><p class="mut">Every partner link is <code>${esc(SHORT_BASE)}{offer ID}/{partner ID}</code>. Partners add <code>?s1=…</code> through <code>s5</code>. Press + on an offer to change where it sends traffic: rotate up to 4 destinations, split by %, or point to any URL.</p>
+  <div class="bar"><label for="lbp">Show links for<select id="lbp">${popt}</select></label></div>
+  <div class="scroll"><table style="min-width:900px"><thead><tr><th>Offer</th><th style="text-align:left">Sends to (offer %)</th><th style="text-align:left">Tracking link for this partner</th></tr></thead><tbody>${offers.map(row).join("")}</tbody></table></div>`;
+  $("lbp").onchange=links;
+  el.querySelectorAll(".plus").forEach(b=>b.onclick=()=>{const k="o"+b.dataset.o;open.has(k)?open.delete(k):open.add(k);links()});
   el.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.u);b.textContent="Copied"}catch(e){b.textContent="Select it"}});
-  el.querySelectorAll(".card[data-slug]").forEach(c=>{
-    c.querySelectorAll(".dt").forEach(s=>s.onchange=()=>{const row=s.closest(".dest");row.querySelector(".du").hidden=s.value!=="url";row.querySelector(".dk").hidden=s.value==="url";});
+  el.querySelectorAll(".card[data-oid]").forEach(c=>{
+    c.querySelectorAll(".dt").forEach(s=>s.onchange=()=>{const r=s.closest(".dest");r.querySelector(".du").hidden=s.value!=="url";r.querySelector(".dk").hidden=s.value==="url"});
     c.querySelectorAll(".dw").forEach(i=>i.oninput=()=>{c.querySelector(".tot").textContent=[...c.querySelectorAll(".dw")].reduce((a,x)=>a+(+x.value||0),0)});
-    c.querySelector(".sv").onclick=async()=>{const slug=c.dataset.slug,msg=c.querySelector(".msg");msg.textContent="Saving…";
-      await sb.from("links").update({partner_id:c.querySelector(".lp").value,status:c.querySelector(".ls").value}).eq("slug",slug);
-      const rows=[...c.querySelectorAll(".dest")].map(r=>{const t=r.querySelector(".dt").value;return {link_slug:slug,position:+r.dataset.pos,offer_id:t&&t!=="url"?+t:null,custom_url:t==="url"?r.querySelector(".du").value.trim():null,kw:t&&t!=="url"?(r.querySelector(".dk").value.trim().replace(/\s*,\s*/g,",").replace(/\s+/g,"+")||null):null,weight:+r.querySelector(".dw").value||0}}).filter(r=>r.offer_id||r.custom_url);
+    c.querySelector(".sv").onclick=async()=>{const oid=+c.dataset.oid,msg=c.querySelector(".msg");
+      const rows=[...c.querySelectorAll(".dest")].map(r=>{const t=r.querySelector(".dt").value;return {offer_id:oid,position:+r.dataset.pos,target_offer_id:t&&t!=="url"?+t:null,custom_url:t==="url"?r.querySelector(".du").value.trim():null,kw:t&&t!=="url"?(r.querySelector(".dk").value.trim().replace(/\s*,\s*/g,",").replace(/\s+/g,"+")||null):null,weight:+r.querySelector(".dw").value||0}}).filter(r=>r.target_offer_id||r.custom_url);
       if(rows.some(r=>r.custom_url&&!/^https?:\/\//.test(r.custom_url))){msg.textContent="Custom URLs must start with https://";return}
       if(!rows.some(r=>r.weight>0)){msg.textContent="At least one destination needs a % above 0.";return}
-      await sb.from("link_destinations").delete().eq("link_slug",slug);const r=await sb.from("link_destinations").insert(rows);
-      msg.textContent=r.error?r.error.message:"Saved. Live now.";}});
+      msg.textContent="Saving…";await sb.from("offers").update({status:c.querySelector(".os").value}).eq("id",oid);
+      await sb.from("offer_destinations").delete().eq("offer_id",oid);const r=await sb.from("offer_destinations").insert(rows);
+      msg.textContent=r.error?r.error.message:"Saved. Live now.";const o=offers.find(x=>x.id===oid);if(o)o.status=c.querySelector(".os").value;}});
 }
 
 /* ---------- partners ---------- */
