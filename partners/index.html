@@ -102,7 +102,7 @@ const m$=v=>"$"+(+v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumF
 const n=v=>(+v||0).toLocaleString("en-US");
 const iso=d=>d.toISOString().slice(0,10);
 let ME=null, role=null, view=null, offers=[], partners=[], advertisers=[], team=[], myEmail="";
-const open=new Set();
+const open=new Set(), XSEL=new Set();
 
 function setRange(days){const e=new Date(),s=new Date();if(days===1){e.setDate(e.getDate()-1);s.setDate(s.getDate()-1)}else if(days>1)s.setDate(s.getDate()-(days-1));$("d1").value=iso(s);$("d2").value=iso(e);load()}
 document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>setRange(+b.dataset.r));
@@ -202,7 +202,7 @@ async function links(){
   const link=(o,p)=>`${SHORT_BASE}${o}/${p}?s1={placement}&s2={campaign}&s3={ad}`;
   const row=o=>{const d=[...(by[o.id]||[])];while(d.length<4)d.push({position:d.length+1,weight:0});const ex=open.has("o"+o.id);
     const split=d.filter(x=>(x.target_offer_id||x.custom_url)&&x.weight>0).map(x=>x.custom_url?"Custom "+x.weight:(x.target_offer_id+" "+x.weight)).join(" / ");
-    let h=`<tr><td><button class="plus" data-o="${o.id}">${ex?"−":"+"}</button><b>${o.id}</b> · ${esc(o.name)}</td><td style="text-align:left" class="mut">${esc(split)}</td><td style="text-align:left"><code>${esc(link(o.id,sel))}</code> <button class="ghost cp" data-u="${esc(link(o.id,sel))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`;
+    let h=`<tr><td style="text-align:left;white-space:nowrap"><input type="checkbox" class="xo" data-o="${o.id}" ${XSEL.has(o.id)?"checked":""} aria-label="Select offer ${o.id}" style="margin-right:10px;vertical-align:middle"><button class="plus" data-o="${o.id}">${ex?"−":"+"}</button><b>${o.id}</b> · ${esc(o.name)}</td><td style="text-align:left" class="mut">${esc(split)}</td><td style="text-align:left"><code>${esc(link(o.id,sel))}</code> <button class="ghost cp" data-u="${esc(link(o.id,sel))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`;
     if(ex)h+=`<tr class="sub"><td colspan="3" style="text-align:left;padding-left:44px"><div class="card" data-oid="${o.id}" style="margin:6px 0;background:var(--bg)">
       <div class="bar" style="margin:0 0 6px"><label>Advertiser<select class="oa">${advertisers.map(a=>`<option value="${esc(a.id)}" ${a.id===o.advertiser_id?"selected":""}>${esc(a.name)} (${esc(a.id)})</option>`).join("")}</select></label></div><b>Where offer ${o.id} sends traffic</b> <span class="mut" style="font-size:13px">up to 4 destinations; % are shares of clicks. Row 1 is the main offer and takes whatever the others don't. Admins only: partners never see this.</span>
       ${d.map(x=>`<div class="dest" data-pos="${x.position}"><b>${x.position}</b><select class="dt"><option value="">— none —</option>${oopt(x.target_offer_id)}<option value="url" ${x.custom_url?"selected":""}>Custom URL…</option></select><input class="du" placeholder="https://… use {click_id} {partner_id} {s1}" value="${esc(x.custom_url||"")}" ${x.custom_url?"":"hidden"}><input class="dk" placeholder="keywords (optional)" value="${esc(x.kw||"")}" ${x.custom_url?"hidden":""}><label style="display:flex;gap:4px;align-items:center;font-size:13px"><input class="dw num" type="number" min="0" max="100" value="${x.weight||0}" ${x.position===1?'readonly title="Auto: 100% minus the other rows"':""}>%</label>
@@ -210,9 +210,20 @@ async function links(){
       <div class="bar"><span class="mut" style="font-size:13px">Total <b class="tot">${d.reduce((a,x)=>a+(+x.weight||0),0)}</b>%</span><span class="sp"></span><label style="flex-direction:row;display:flex;gap:6px;align-items:center">Status<select class="os"><option ${o.status==="active"?"selected":""}>active</option><option ${o.status==="paused"?"selected":""}>paused</option></select></label><button class="sv">Save</button><span class="msg"></span></div></div></td></tr>`;
     return h};
   el.innerHTML=`<h1>Offers &amp; links</h1><p class="mut">Every partner link is <code>${esc(SHORT_BASE)}{offer ID}/{partner ID}</code>. Partners add <code>?s1=…</code> through <code>s5</code>. Press + on an offer to change where it sends traffic: rotate up to 4 destinations, split by %, or point to any URL.</p>
-  <div class="bar"><label for="lbp">Show links for<select id="lbp">${popt}</select></label></div>
-  <div class="scroll"><table style="min-width:900px"><thead><tr><th>Offer</th><th style="text-align:left">Sends to (offer %)</th><th style="text-align:left">Tracking link for this partner</th></tr></thead><tbody>${offers.map(row).join("")}</tbody></table></div>`;
+  <div class="bar"><label for="lbp">Show links for<select id="lbp">${popt}</select></label><span class="sp"></span><button id="xexp">Export selected to sheet</button><button class="ghost" id="xcpy">Copy selected</button><span class="msg" id="xmsg"></span></div>
+  <div class="scroll"><table style="min-width:900px"><thead><tr><th style="text-align:left"><label style="display:inline-flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="xall"> Check all</label> &nbsp; Offer</th><th style="text-align:left">Sends to (offer %)</th><th style="text-align:left">Tracking link for this partner</th></tr></thead><tbody>${offers.map(row).join("")}</tbody></table></div>`;
   $("lbp").onchange=links;
+  const syncAll=()=>{const a=$("xall");a.checked=offers.length>0&&offers.every(o=>XSEL.has(o.id));a.indeterminate=!a.checked&&offers.some(o=>XSEL.has(o.id));$("xmsg").textContent=XSEL.size?XSEL.size+" selected":""};
+  el.querySelectorAll(".xo").forEach(b=>b.onchange=()=>{b.checked?XSEL.add(+b.dataset.o):XSEL.delete(+b.dataset.o);syncAll()});
+  $("xall").onchange=()=>{const on=$("xall").checked;offers.forEach(o=>on?XSEL.add(o.id):XSEL.delete(o.id));el.querySelectorAll(".xo").forEach(b=>b.checked=on);syncAll()};syncAll();
+  const picked=()=>{const p=partners.find(x=>x.id===sel)||{id:sel,name:""};return offers.filter(o=>XSEL.has(o.id)).map(o=>({p,o,u:link(o.id,p.id)}))};
+  $("xexp").onclick=()=>{const rows=picked();if(!rows.length){$("xmsg").textContent="Check at least one offer.";return}
+    const q=v=>'"'+String(v??"").replace(/"/g,'""')+'"';
+    const csv=["Partner ID,Partner,Offer ID,Offer,Tracking link",...rows.map(r=>[r.p.id,r.p.name,r.o.id,r.o.name,r.u].map(q).join(","))].join("\r\n");
+    const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff"+csv],{type:"text/csv"}));a.download=`links-${sel}-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();a.remove();
+    $("xmsg").textContent=`Exported ${rows.length} link${rows.length>1?"s":""}.`};
+  $("xcpy").onclick=async()=>{const rows=picked();if(!rows.length){$("xmsg").textContent="Check at least one offer.";return}
+    try{await navigator.clipboard.writeText(["Offer ID\tOffer\tTracking link",...rows.map(r=>[r.o.id,r.o.name,r.u].join("\t"))].join("\n"));$("xmsg").textContent=`Copied ${rows.length}. Paste into any sheet.`}catch(e){$("xmsg").textContent="Copy blocked by the browser; use Export."}};
   el.querySelectorAll(".plus").forEach(b=>b.onclick=()=>{const k="o"+b.dataset.o;open.has(k)?open.delete(k):open.add(k);links()});
   el.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.u);b.textContent="Copied"}catch(e){b.textContent="Select it"}});
   el.querySelectorAll(".card[data-oid]").forEach(c=>{
