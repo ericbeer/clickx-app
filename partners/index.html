@@ -364,7 +364,7 @@ async function creView(){const el=$("v-cre");
 async function buildBanners(say){const F='Inter,"Helvetica Neue",Arial,sans-serif';
   const cover=(c,im,x,y,w,h)=>{const s=Math.max(w/im.width,h/im.height),sw=w/s,sh=h/s;c.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,h)};
   const wrap=(c,t,mw)=>{const ws=t.split(" ");let L=[],l="";for(const w of ws){const tt=l?l+" "+w:w;if(c.measureText(tt).width>mw&&l){L.push(l);l=w}else l=tt}if(l)L.push(l);return L};
-  const text=(c,t,x,y,mw,sz,wt,col,lh,ml)=>{c.font=`${wt} ${sz}px ${F}`;c.fillStyle=col;c.textBaseline="top";const L=wrap(c,t,mw).slice(0,ml);L.forEach((l,i)=>c.fillText(l,x,y+i*sz*lh));return y+L.length*sz*lh};
+  const text=(c,t,x,y,mw,sz,wt,col,lh,ml)=>{c.font=`${wt} ${sz}px ${F}`;const longest=()=>Math.max(...t.split(" ").map(w=>c.measureText(w).width));while(sz>9&&longest()>mw){sz--;c.font=`${wt} ${sz}px ${F}`}c.fillStyle=col;c.textBaseline="top";const L=wrap(c,t,mw).slice(0,ml);L.forEach((l,i)=>c.fillText(l,x,y+i*sz*lh));return y+L.length*sz*lh};
   const btn=(c,t,x,y,sz,bg,al)=>{c.font=`700 ${sz}px ${F}`;const w=c.measureText(t).width+sz*1.6,h=sz*2.1;if(al==="right")x-=w;if(al==="center")x-=w/2;c.fillStyle=bg;c.beginPath();c.roundRect(x,y,w,h,h/2);c.fill();c.fillStyle="#fff";c.textBaseline="middle";c.fillText(t,x+sz*.8,y+h/2+1)};
   const grad=(c,x0,y0,x1,y1,a0,a1)=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,`rgba(0,0,0,${a0})`);g.addColorStop(1,`rgba(0,0,0,${a1})`);return g};
   const R={"300x250":(c,o,im)=>{cover(c,im,0,0,300,250);c.fillStyle=grad(c,0,70,0,250,0,.85);c.fillRect(0,0,300,250);const y=text(c,o.h,16,128,268,24,800,"#fff",1.1,2);btn(c,o.cta,16,Math.min(y+10,200),14,o.color)},
