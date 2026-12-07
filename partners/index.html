@@ -84,6 +84,7 @@ th.s{cursor:pointer}th.s:hover{color:var(--ink)}th.on{color:var(--ink)}
   <section id="v-adv" hidden></section>
   <section id="v-team" hidden></section>
   <section id="v-dash" hidden></section>
+  <section id="v-cre" hidden></section>
   <section id="v-mine" hidden></section>
   <section id="v-mylinks" hidden></section>
   <div class="foot"><a href="/partners/agreement.html" target="_blank">Partner agreement</a><a href="/terms.html" target="_blank">Terms</a><a href="/privacy.html" target="_blank">Privacy</a><p style="margin:10px 0 0">Figures are estimates until final. Revenue updates within minutes as the advertiser reports it and is replaced by the advertiser's final daily number. Partners are paid only on revenue the advertiser actually pays Intent Calls, on the advertiser's payment terms plus 5 days. Invalid, fraudulent or reversed traffic is not paid and may be deducted. &copy; 2026 Intent Calls, LLC.</p></div>
@@ -125,7 +126,7 @@ async function boot(){
   if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];await loadTeam();}
   else if((await sb.from("managers").select("user_id").eq("user_id",session.user.id)).data?.length){role="manager";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];$("who").textContent=session.user.email+" · account manager";}
   else{const {data:me}=await sb.rpc("my_partner");if(me&&me.length){role="partner";ME=me[0];$("who").textContent=me[0].name+" · "+me[0].id;if(!ME.terms_accepted_at){$("datebar").hidden=true;return termsGate()}}else{$("v-report").innerHTML=`<h1>Account not set up yet</h1><p class="mut">Ask Intent Calls to link your email to a partner account.</p>`;$("datebar").hidden=true;return}}
-  const tabs=role==="admin"?[["report","Report"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["dash","Dashboard logins"],["team","Team"]]:role==="manager"?[["report","My partners"],["links","Offers & links"],["partners","Partners"]]:[["mine","My earnings"],["mylinks","My links"]];
+  const tabs=role==="admin"?[["report","Report"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["cre","Creatives"],["dash","Dashboard logins"],["team","Team"]]:role==="manager"?[["report","My partners"],["links","Offers & links"],["cre","Creatives"],["partners","Partners"]]:[["mine","My earnings"],["mylinks","My links"],["cre","Creatives"]];
   $("nav").innerHTML=tabs.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join("");
   addEventListener("hashchange",route);setRange(7);route();
 }
@@ -135,7 +136,7 @@ function route(){const h=location.hash.slice(1);const ok=[...$("nav").querySelec
 async function loadPartners(){const r=await sb.from("partners").select("*").order("id");partners=r.data||[]}
 
 async function load(){if(!view||!$("d1").value)return;
-  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView();if(view==="mylinks")return myLinks();if(view==="dash")return dashView()}
+  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView();if(view==="mylinks")return myLinks();if(view==="dash")return dashView();if(view==="cre")return creView()}
 
 /* ---------- reporting (admin, manager, partner) ---------- */
 const RS={by:"partner",then:"offer",f:{partner:"",offer:"",advertiser:"",source:"",country:""},min:{c:"",s:"",r:""},sort:"g",dir:-1};
@@ -329,6 +330,58 @@ async function teamView(){await loadTeam();const el=$("v-team");
   el.querySelectorAll("[data-role]").forEach(s=>s.onchange=async()=>{await sb.from("team").update({role:s.value}).eq("email",s.dataset.role)});
   el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(b.dataset.c){await sb.from("team").delete().eq("email",b.dataset.del);teamView()}else{b.dataset.c=1;b.textContent="Confirm remove"}});
 }
+
+/* ---------- creatives: banners, email and social copy per offer ---------- */
+const CRE_PUB=SB_URL+"/storage/v1/object/public/creatives/";let CRE=null,CRE_V=Date.now();
+async function creView(){const el=$("v-cre");
+  if(!CRE){try{CRE=await fetch("/partners/creatives/creatives.json?"+Date.now()).then(r=>r.json())}catch(e){el.innerHTML=`<p class="err">Couldn't load creatives.</p>`;return}}
+  let list,pid;
+  if(role==="partner"){const {data}=await sb.rpc("my_offers");list=(data||[]).map(o=>o.id);pid=ME.id}
+  else{list=offers.filter(o=>o.status==="active").map(o=>o.id);pid=$("crp")?.value||partners[0]?.id||"P001"}
+  const oname=id=>(offers.find(o=>o.id==id)||{}).name||CRE.offers[id]?.display?.headlines?.[0]||id;
+  const L=(id,ch)=>`${SHORT_BASE}${id}/${pid}?s1=${ch}&s2={campaign}&s3={ad}`;
+  const cp=(t,label="Copy")=>`<button class="ghost ccp" style="min-height:28px;padding:2px 10px" data-t="${esc(t)}">${label}</button>`;
+  const emailHtml=(id,c)=>`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;font-family:Arial,sans-serif;color:#222"><tr><td><a href="${L(id,"email")}"><img src="${CRE_PUB}banners/${id}_1200x628.jpg" width="600" alt="${esc(c.display.headlines[0])}" style="display:block;width:100%;max-width:600px;border:0"></a></td></tr><tr><td style="padding:20px 4px;font-size:16px;line-height:1.5">${esc(c.email.body).replace(/\n\n/g,"</p><p>").replace(/^/,"<p>")+"</p>"}<p><a href="${L(id,"email")}" style="display:inline-block;background:${c.color};color:#fff;text-decoration:none;font-weight:bold;padding:12px 22px;border-radius:24px">${esc(c.email.cta)}</a></p></td></tr></table>`;
+  const card=id=>{const c=CRE.offers[id];if(!c)return"";const ex=open.has("c"+id);
+    let h=`<div class="card" style="margin:12px 0"><div class="bar" style="margin:0"><button class="plus" data-c="${id}">${ex?"−":"+"}</button><b style="font-size:17px">${id} · ${esc(oname(id))}</b><span class="sp"></span><img src="${CRE_PUB}banners/${id}_300x250.png?v=${CRE_V}" alt="" style="height:54px;border-radius:4px" onerror="this.style.display='none'"></div>`;
+    if(ex){h+=`<h3 style="margin:14px 0 6px">Display &amp; social images</h3><p class="mut" style="font-size:13px;margin:0 0 8px">Click an image to download it. Link it to: <code>${esc(L(id,"display"))}</code> ${cp(L(id,"display"),"Copy link")}</p>
+      <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start">${CRE.sizes.map(s=>{const ext=s.size==="1200x628"||s.size==="1080x1080"||s.size==="1080x1920"?"jpg":"png";const u=`${CRE_PUB}banners/${id}_${s.size}.${ext}`;const [w,hh]=s.size.split("x").map(Number);const sc=Math.min(1,220/w,220/hh);
+        return `<a href="${u}?download=${id}_${s.size}.${ext}" title="Download" style="text-decoration:none;color:inherit;text-align:center"><img src="${u}?v=${CRE_V}" width="${Math.round(w*sc)}" height="${Math.round(hh*sc)}" alt="${s.size}" style="border:1px solid #ddd;display:block" loading="lazy"><span style="font-size:12px"><b>${s.size}</b><br><span class="mut">${esc(s.use)}</span></span></a>`}).join("")}</div>
+      <h3 style="margin:16px 0 6px">Ad text</h3><table><tbody>${c.display.headlines.map(t=>`<tr><td style="text-align:left" class="mut">Headline</td><td style="text-align:left">${esc(t)}</td><td>${cp(t)}</td></tr>`).join("")}${c.display.descriptions.map(t=>`<tr><td style="text-align:left" class="mut">Description</td><td style="text-align:left">${esc(t)}</td><td>${cp(t)}</td></tr>`).join("")}<tr><td style="text-align:left" class="mut">Button</td><td style="text-align:left">${esc(c.display.cta)}</td><td>${cp(c.display.cta)}</td></tr></tbody></table>
+      <h3 style="margin:16px 0 6px">Email</h3><table><tbody>${c.email.subjects.map(t=>`<tr><td style="text-align:left" class="mut">Subject</td><td style="text-align:left">${esc(t)}</td><td>${cp(t)}</td></tr>`).join("")}<tr><td style="text-align:left" class="mut">Preheader</td><td style="text-align:left">${esc(c.email.preheader)}</td><td>${cp(c.email.preheader)}</td></tr><tr><td style="text-align:left;vertical-align:top" class="mut">Body</td><td style="text-align:left;white-space:pre-wrap">${esc(c.email.body)}\n\n${esc(c.email.cta)}: ${esc(L(id,"email"))}</td><td style="vertical-align:top">${cp(c.email.body+"\n\n"+c.email.cta+": "+L(id,"email"))}<br><br>${cp(emailHtml(id,c),"Copy HTML")}</td></tr></tbody></table>
+      <h3 style="margin:16px 0 6px">Social</h3><table><tbody><tr><td style="text-align:left" class="mut">Post</td><td style="text-align:left">${esc(c.social.primary)}<br>${esc(L(id,"social"))}<br><span class="mut">${esc(c.social.hashtags)}</span></td><td>${cp(c.social.primary+"\n"+L(id,"social")+"\n"+c.social.hashtags)}</td></tr><tr><td style="text-align:left" class="mut">Short</td><td style="text-align:left">${esc(c.social.short)}</td><td>${cp(c.social.short)}</td></tr></tbody></table>`}
+    return h+`</div>`};
+  el.innerHTML=`<h1>Creatives</h1><p class="mut">Banners, email and social copy for every offer. Links already carry ${role==="partner"?"your":"the chosen partner's"} ID and tag the channel in s1 (display, email, social).</p>
+  ${role!=="partner"?`<div class="bar"><label for="crp">Links for<select id="crp">${partners.map(p=>`<option value="${esc(p.id)}" ${p.id===pid?"selected":""}>${esc(p.name)} (${esc(p.id)})</option>`).join("")}</select></label><span class="sp"></span>${role==="admin"?`<button id="crb" class="ghost">Rebuild banners</button><span class="msg" id="crm"></span>`:""}</div>`:""}
+  <div class="card" style="background:var(--pn)"><b>Rules</b><ul style="margin:6px 0 0 18px;padding:0;font-size:14px">${CRE.rules.map(r=>`<li>${esc(r)}</li>`).join("")}</ul></div>
+  ${list.map(card).join("")||'<p class="mut">No active offers right now.</p>'}`;
+  if($("crp"))$("crp").onchange=creView;
+  el.querySelectorAll(".plus[data-c]").forEach(b=>b.onclick=()=>{const k="c"+b.dataset.c;open.has(k)?open.delete(k):open.add(k);creView()});
+  el.querySelectorAll(".ccp").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.t);const o=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=o,1200)}catch(e){b.textContent="Select it"}});
+  if($("crb"))$("crb").onclick=async()=>{$("crb").disabled=true;try{const n=await buildBanners(m=>$("crm").textContent=m);CRE_V=Date.now();$("crm").textContent=`Built ${n} images.`;setTimeout(creView,800)}catch(e){$("crm").textContent="Failed: "+e.message;$("crb").disabled=false}};
+}
+/* admin-only: render every banner size from each offer's photo and save to storage */
+async function buildBanners(say){const F='Inter,"Helvetica Neue",Arial,sans-serif';
+  const cover=(c,im,x,y,w,h)=>{const s=Math.max(w/im.width,h/im.height),sw=w/s,sh=h/s;c.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,x,y,w,h)};
+  const wrap=(c,t,mw)=>{const ws=t.split(" ");let L=[],l="";for(const w of ws){const tt=l?l+" "+w:w;if(c.measureText(tt).width>mw&&l){L.push(l);l=w}else l=tt}if(l)L.push(l);return L};
+  const text=(c,t,x,y,mw,sz,wt,col,lh,ml)=>{c.font=`${wt} ${sz}px ${F}`;c.fillStyle=col;c.textBaseline="top";const L=wrap(c,t,mw).slice(0,ml);L.forEach((l,i)=>c.fillText(l,x,y+i*sz*lh));return y+L.length*sz*lh};
+  const btn=(c,t,x,y,sz,bg,al)=>{c.font=`700 ${sz}px ${F}`;const w=c.measureText(t).width+sz*1.6,h=sz*2.1;if(al==="right")x-=w;if(al==="center")x-=w/2;c.fillStyle=bg;c.beginPath();c.roundRect(x,y,w,h,h/2);c.fill();c.fillStyle="#fff";c.textBaseline="middle";c.fillText(t,x+sz*.8,y+h/2+1)};
+  const grad=(c,x0,y0,x1,y1,a0,a1)=>{const g=c.createLinearGradient(x0,y0,x1,y1);g.addColorStop(0,`rgba(0,0,0,${a0})`);g.addColorStop(1,`rgba(0,0,0,${a1})`);return g};
+  const R={"300x250":(c,o,im)=>{cover(c,im,0,0,300,250);c.fillStyle=grad(c,0,70,0,250,0,.85);c.fillRect(0,0,300,250);const y=text(c,o.h,16,128,268,24,800,"#fff",1.1,2);btn(c,o.cta,16,Math.min(y+10,200),14,o.color)},
+   "728x90":(c,o,im)=>{c.fillStyle=o.color;c.fillRect(0,0,728,90);cover(c,im,0,0,230,90);text(c,o.h,250,14,330,22,800,"#fff",1.1,1);text(c,o.d,250,44,330,12,500,"rgba(255,255,255,.9)",1.25,2);btn(c,o.cta,712,24,15,"#111","right")},
+   "160x600":(c,o,im)=>{c.fillStyle=o.color;c.fillRect(0,0,160,600);cover(c,im,0,0,160,290);let y=text(c,o.h,14,310,132,24,800,"#fff",1.12,4);text(c,o.d,14,y+12,132,13,500,"rgba(255,255,255,.92)",1.3,6);btn(c,o.cta,80,540,14,"#111","center")},
+   "300x600":(c,o,im)=>{c.fillStyle=o.color;c.fillRect(0,0,300,600);cover(c,im,0,0,300,320);let y=text(c,o.h,20,345,260,32,800,"#fff",1.1,3);text(c,o.d,20,y+14,260,16,500,"rgba(255,255,255,.92)",1.35,4);btn(c,o.cta,20,530,17,"#111")},
+   "1200x628":(c,o,im)=>{cover(c,im,0,0,1200,628);c.fillStyle=grad(c,0,0,820,0,.82,0);c.fillRect(0,0,1200,628);let y=text(c,o.h,64,150,640,64,800,"#fff",1.08,3);y=text(c,o.d,64,y+22,600,28,500,"rgba(255,255,255,.92)",1.3,3);btn(c,o.cta,64,y+36,28,o.color)},
+   "1080x1080":(c,o,im)=>{cover(c,im,0,0,1080,1080);c.fillStyle=grad(c,0,380,0,1080,0,.88);c.fillRect(0,0,1080,1080);let y=text(c,o.h,72,640,936,78,800,"#fff",1.06,2);y=text(c,o.s,72,y+18,936,36,500,"rgba(255,255,255,.92)",1.25,2);btn(c,o.cta,72,y+40,34,o.color)},
+   "1080x1920":(c,o,im)=>{cover(c,im,0,0,1080,1920);c.fillStyle=grad(c,0,800,0,1920,0,.9);c.fillRect(0,0,1080,1920);let y=text(c,o.h,80,1220,920,92,800,"#fff",1.06,3);y=text(c,o.s,80,y+24,920,42,500,"rgba(255,255,255,.92)",1.25,3);btn(c,o.cta,80,y+50,40,o.color)}};
+  let n=0;const put=async(path,blob,type)=>{const r=await sb.storage.from("creatives").upload(path,blob,{upsert:true,contentType:type});if(r.error)throw new Error(path+": "+r.error.message);n++};
+  for(const [id,c] of Object.entries(CRE.offers)){say(`Building ${id}…`);
+    let im;try{im=await createImageBitmap(await (await fetch(CRE_PUB+"photos/"+id+".jpg?"+Date.now())).blob())}catch(e){im=null}
+    if(!im||!im.width){im=await createImageBitmap(await (await fetch(c.photo_src)).blob());const cv=new OffscreenCanvas(1600,900);cover(cv.getContext("2d"),im,0,0,1600,900);await put(`photos/${id}.jpg`,await cv.convertToBlob({type:"image/jpeg",quality:.86}),"image/jpeg")}
+    const o={h:c.display.headlines[0],d:c.display.descriptions[0],cta:c.display.cta,s:c.social.short,color:c.color};
+    for(const [sz,fn] of Object.entries(R)){const [w,h]=sz.split("x").map(Number);const cv=new OffscreenCanvas(w,h);fn(cv.getContext("2d"),o,im);const big=w*h>500000;
+      await put(`banners/${id}_${sz}.${big?"jpg":"png"}`,await cv.convertToBlob(big?{type:"image/jpeg",quality:.88}:{type:"image/png"}),big?"image/jpeg":"image/png")}}
+  return n}
 
 /* ---------- advertiser dashboard logins + daily check ---------- */
 async function dashView(){const el=$("v-dash");el.innerHTML=`<p class="mut">Loading…</p>`;

@@ -1,0 +1,351 @@
+{
+  "version": 1,
+  "rules": [
+    "Send every ad to your own tracking link from My links. Never link straight to the advertiser page.",
+    "Don't change claims: no guarantees, no 'free money', no 'approved', no prices, no fake urgency or fake news-site styling.",
+    "Email: send only to people who opted in to your list. Include your business address and an unsubscribe link (CAN-SPAM).",
+    "Social: post from your own pages, label paid posts as ads where the network requires it."
+  ],
+  "offers": {
+    "101": {
+      "color": "#1f4e8c",
+      "photo_prompt": "Photorealistic roadside scene after a minor two-car fender bender on a suburban street, cars pulled to the shoulder with hazard lights on, a person in a jacket photographing the damage with a phone, overcast daylight, no visible brand logos, no readable license plates, editorial stock photo style, wide shot",
+      "display": {
+        "headlines": [
+          "Hurt in a Car Accident?",
+          "Car Accident Lawyer Options",
+          "Injury Attorneys Near You"
+        ],
+        "descriptions": [
+          "Learn how car accident claims work and what an injury attorney can do for you.",
+          "Compare your options after a crash. Search car accident lawyers today."
+        ],
+        "cta": "Learn More"
+      },
+      "email": {
+        "subjects": [
+          "Was your car accident someone else's fault?",
+          "What to know before you talk to the insurance company"
+        ],
+        "preheader": "How car accident claims work, in plain English.",
+        "body": "After a car accident, the insurance calls start fast. Before you agree to anything, it helps to know how injury claims work and when a car accident lawyer can step in.\n\nMany injury attorneys offer a free first consultation, and some work on contingency, meaning no fee unless they recover money for you.\n\nSee your options and search car accident lawyers in your area:",
+        "cta": "See Car Accident Lawyer Options"
+      },
+      "social": {
+        "primary": "Hurt in a car accident that wasn't your fault? Before you talk to the insurance company, learn how injury claims work and what a car accident lawyer can do. Search options in your area.",
+        "short": "Car accident? Know your options before you call the insurer.",
+        "hashtags": "#caraccident #injurylawyer #personalinjury"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165857_d72587d6-efa1-426b-88ca-3a72f04877d7.png"
+    },
+    "102": {
+      "color": "#c77700",
+      "photo_prompt": "Photorealistic aerial view of a large flat commercial warehouse roof covered with rows of solar panels on a sunny day, blue sky, parking lot below, no logos or text, clean editorial stock photo style",
+      "display": {
+        "headlines": [
+          "Commercial Solar Companies",
+          "Solar for Your Business",
+          "Cut Business Energy Costs"
+        ],
+        "descriptions": [
+          "See how commercial solar works, what it costs and how tax credits can apply.",
+          "Compare commercial solar installers and financing options for your building."
+        ],
+        "cta": "Compare Options"
+      },
+      "email": {
+        "subjects": [
+          "Is your business roof costing you money?",
+          "How businesses are lowering energy bills with solar"
+        ],
+        "preheader": "What commercial solar costs and how the tax credit works.",
+        "body": "Energy is one of the biggest fixed costs for many businesses. Commercial solar can lower it, and federal tax credits may cover part of the system.\n\nBefore you talk to installers, learn how commercial solar is priced, what financing options exist (buy, loan or power purchase agreement) and what to ask a company before you sign.\n\nCompare commercial solar companies here:",
+        "cta": "Compare Commercial Solar Companies"
+      },
+      "social": {
+        "primary": "Business owners: commercial solar may lower your energy bills, and tax credits can cover part of the cost. Learn how it works and compare commercial solar companies.",
+        "short": "Is solar worth it for your business? See the numbers.",
+        "hashtags": "#commercialsolar #smallbusiness #solarenergy"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165855_f498047a-e36b-42c2-8b88-f71f8755048c.png"
+    },
+    "103": {
+      "color": "#3b3f8f",
+      "photo_prompt": "Photorealistic person at a kitchen table on a video call with a lawyer shown on a laptop screen, documents and a notepad on the table, warm natural light, faces not recognizable, no logos, editorial stock photo style",
+      "display": {
+        "headlines": [
+          "Online Legal Help",
+          "Talk to a Lawyer Online",
+          "Legal Questions? Get Help"
+        ],
+        "descriptions": [
+          "Explore online lawyer consultations and legal services from home.",
+          "Compare online legal services for wills, contracts, disputes and more."
+        ],
+        "cta": "Explore Options"
+      },
+      "email": {
+        "subjects": [
+          "Need a lawyer but don't have time for an office visit?",
+          "Legal help, from your couch"
+        ],
+        "preheader": "How online legal services and consultations work.",
+        "body": "Wills, leases, contracts, small claims, business paperwork: many legal questions can now be handled online, often for less than a traditional office visit.\n\nLearn how online lawyer consultations work, what they typically cover and how to pick a service that fits your situation.\n\nExplore online legal services:",
+        "cta": "Explore Online Legal Services"
+      },
+      "social": {
+        "primary": "Got a legal question but no time for an office visit? Online legal services let you talk to a lawyer from home. See how it works and compare options.",
+        "short": "Legal help without the office visit.",
+        "hashtags": "#legalhelp #lawyer #onlinelegal"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165932_eab45430-372b-463a-8592-554b2ae9fcd8.png"
+    },
+    "104": {
+      "color": "#d98a00",
+      "photo_prompt": "Photorealistic suburban house with dark solar panels on the roof, golden hour sunlight, green lawn, clear sky, no people, no logos or text, editorial real estate photo style",
+      "display": {
+        "headlines": [
+          "Solar Panels for Your Home",
+          "What Do Solar Panels Cost?",
+          "Compare Home Solar Panels"
+        ],
+        "descriptions": [
+          "See what home solar panels cost, how long they last and which brands rate best.",
+          "Learn how home solar works and compare panel options for your roof."
+        ],
+        "cta": "See Panel Options"
+      },
+      "email": {
+        "subjects": [
+          "What do solar panels really cost in 2026?",
+          "Thinking about solar panels? Read this first"
+        ],
+        "preheader": "Panel types, prices and what to ask installers.",
+        "body": "Solar panel prices, panel types and incentives have all changed in the last few years. Before you get quotes, it helps to know what drives the cost and which panels hold up best.\n\nThis guide covers how home solar works, typical price ranges per watt, warranties and what to ask an installer.\n\nCompare solar panel options:",
+        "cta": "Compare Solar Panels"
+      },
+      "social": {
+        "primary": "Thinking about solar panels for your home? Learn what they cost, how long they last and how to compare installers before you get quotes.",
+        "short": "Solar panels: what they really cost.",
+        "hashtags": "#solarpanels #homeimprovement #solar"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165902_4269c72f-c93e-49da-aa6f-d0f2399643f8.png"
+    },
+    "105": {
+      "color": "#e0a100",
+      "photo_prompt": "Photorealistic modern home exterior at sunset with rooftop solar panels and a wall-mounted home battery unit by the garage, warm lighting, no people, no logos or text, editorial stock photo style",
+      "display": {
+        "headlines": [
+          "Home Solar Energy",
+          "Power Your Home with Solar",
+          "Solar Energy Companies"
+        ],
+        "descriptions": [
+          "Learn how home solar energy systems work, including batteries and net metering.",
+          "Compare solar energy companies and see what a system could save you."
+        ],
+        "cta": "Learn More"
+      },
+      "email": {
+        "subjects": [
+          "Could solar power your whole house?",
+          "Solar + battery: how it actually works"
+        ],
+        "preheader": "Grid-tied, off-grid and battery systems explained.",
+        "body": "Home solar energy is more than panels. Batteries, net metering and your utility's rates all affect how much a system can save.\n\nLearn the difference between grid-tied and battery-backed systems, what affects the cost and how to compare solar energy companies.\n\nSee home solar energy options:",
+        "cta": "See Home Solar Options"
+      },
+      "social": {
+        "primary": "Could solar power your home? Learn how solar energy systems and home batteries work, and compare solar energy companies in your area.",
+        "short": "How home solar + batteries actually work.",
+        "hashtags": "#solarenergy #homebattery #cleanenergy"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165930_266c57f3-3cc6-4e51-bd99-6b45a5bbc5cd.png"
+    },
+    "106": {
+      "color": "#2e7d4f",
+      "photo_prompt": "Photorealistic close-up of hands holding a smartphone showing a generic banking app screen with no readable text, coffee cup and bills envelope on a wooden table, soft natural light, no logos, editorial stock photo style",
+      "display": {
+        "headlines": [
+          "Short-Term Loan Options",
+          "Need Cash Before Payday?",
+          "Compare Cash Advance Options"
+        ],
+        "descriptions": [
+          "Understand short-term loans, fees and alternatives before you borrow.",
+          "Compare short-term loan and cash advance options. Know the costs first."
+        ],
+        "cta": "Compare Options"
+      },
+      "email": {
+        "subjects": [
+          "Short on cash before payday? Know your options",
+          "Before you take a short-term loan, read this"
+        ],
+        "preheader": "How short-term loans work and what they cost.",
+        "body": "An unexpected bill before payday is stressful. Short-term loans and cash advances can help, but fees and repayment terms vary a lot.\n\nLearn how these loans work, what to compare (APR, fees, repayment date) and which alternatives might cost less.\n\nCompare short-term loan options:",
+        "cta": "Compare Short-Term Loans"
+      },
+      "social": {
+        "primary": "Short on cash before payday? Learn how short-term loans and cash advances work, what they cost and how to compare options before you borrow.",
+        "short": "Know the real cost before you borrow.",
+        "hashtags": "#personalfinance #shorttermloans #money"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165859_771c3f6a-13b2-4c06-8779-610433d24b71.png"
+    },
+    "107": {
+      "color": "#6a2c8f",
+      "photo_prompt": "Photorealistic adult professional studying at night at a home desk with a laptop, textbooks and a desk lamp, focused, face partly turned away, cozy home office, no logos or readable text, editorial stock photo style",
+      "display": {
+        "headlines": [
+          "Online Doctorate Programs",
+          "Earn Your PhD Online",
+          "Compare Online Doctorates"
+        ],
+        "descriptions": [
+          "Explore accredited online doctorate programs you can fit around work.",
+          "Compare online PhD and professional doctorate programs by field and format."
+        ],
+        "cta": "Explore Programs"
+      },
+      "email": {
+        "subjects": [
+          "Can you really earn a doctorate online?",
+          "Doctorate programs that fit a full-time job"
+        ],
+        "preheader": "Online PhD vs professional doctorates, explained.",
+        "body": "More universities now offer doctorates online, from EdD and DBA programs to research PhDs. Many are built for working professionals.\n\nLearn the difference between program types, what accreditation to look for and how long most online doctorates take.\n\nExplore online doctorate programs:",
+        "cta": "Explore Online Doctorates"
+      },
+      "social": {
+        "primary": "Thinking about a doctorate but can't quit your job? Explore online PhD and professional doctorate programs built for working adults.",
+        "short": "A doctorate that fits around your job.",
+        "hashtags": "#onlinedegree #phd #highereducation"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165900_627cf33c-6fbb-4998-a534-cdf2fc228705.png"
+    },
+    "108": {
+      "color": "#0f6e8c",
+      "photo_prompt": "Photorealistic person coding on a laptop with two monitors showing colorful code in a bright modern apartment, plants in background, face not prominent, no logos or readable brand text, editorial stock photo style",
+      "display": {
+        "headlines": [
+          "Learn Software Development",
+          "Online Coding Bootcamps",
+          "Software Developer Courses"
+        ],
+        "descriptions": [
+          "Compare online coding bootcamps and software developer programs.",
+          "See how online developer programs work, how long they take and what they teach."
+        ],
+        "cta": "Compare Programs"
+      },
+      "email": {
+        "subjects": [
+          "Thinking about a career in software?",
+          "Coding bootcamp or degree? How to choose"
+        ],
+        "preheader": "Online developer programs, compared.",
+        "body": "You don't need to quit your job to learn software development. Online bootcamps and certificate programs teach coding on a flexible schedule.\n\nLearn what different programs cover, how long they take, what they cost and what to ask about job support.\n\nCompare online software developer programs:",
+        "cta": "Compare Developer Programs"
+      },
+      "social": {
+        "primary": "Want to learn to code? Compare online coding bootcamps and software developer courses you can take around your schedule.",
+        "short": "Learn to code on your schedule.",
+        "hashtags": "#learntocode #codingbootcamp #softwaredeveloper"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165903_d4c70bfb-a124-48a8-88c2-65e234f420a6.png"
+    },
+    "109": {
+      "color": "#26457a",
+      "photo_prompt": "Photorealistic small business owner standing in their open storefront workshop, arms relaxed, warm interior lighting, shelves of products, face partly turned away, no logos or readable text, editorial stock photo style",
+      "display": {
+        "headlines": [
+          "Small Business Loans",
+          "Commercial Lending Options",
+          "Compare Business Loans"
+        ],
+        "descriptions": [
+          "Learn how commercial loans work and compare lending options for your business.",
+          "Explore small business loan types, rates and requirements."
+        ],
+        "cta": "Compare Loans"
+      },
+      "email": {
+        "subjects": [
+          "Need capital to grow your business?",
+          "Business loan options, side by side"
+        ],
+        "preheader": "Term loans, lines of credit and SBA loans explained.",
+        "body": "Whether it's equipment, inventory or a second location, the right financing depends on how much you need and how fast.\n\nLearn the difference between term loans, lines of credit and SBA loans, what lenders look at and how commercial lending rates are set.\n\nCompare small business loan options:",
+        "cta": "Compare Business Loans"
+      },
+      "social": {
+        "primary": "Growing your business? Learn how small business loans and commercial lending work, and compare options before you apply.",
+        "short": "Business loans, explained.",
+        "hashtags": "#smallbusiness #businessloans #entrepreneur"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165858_a92ba4d2-7159-48c2-9602-b5351b2b7cb1.png"
+    },
+    "110": {
+      "color": "#1d6b5c",
+      "photo_prompt": "Photorealistic young couple from behind standing on the front walkway of a modest single-family home with a small front yard, sunny day, faces not visible, no logos or readable text, no sale signs, editorial real estate photo style",
+      "display": {
+        "headlines": [
+          "FHA Loan Requirements",
+          "Buying a Home with FHA",
+          "Compare FHA Mortgage Rates"
+        ],
+        "descriptions": [
+          "Learn FHA loan requirements, down payment rules and how to compare lenders.",
+          "See how FHA mortgages work and whether one fits your home purchase."
+        ],
+        "cta": "Learn More"
+      },
+      "email": {
+        "subjects": [
+          "Buying a home with a smaller down payment?",
+          "FHA loans: who qualifies and how they work"
+        ],
+        "preheader": "FHA requirements and rates, in plain English.",
+        "body": "FHA loans are backed by the Federal Housing Administration and are popular with first-time buyers because of lower down payment and credit requirements.\n\nLearn what FHA lenders look for, how mortgage insurance works on an FHA loan and how to compare FHA mortgage rates.\n\nSee FHA loan options:",
+        "cta": "See FHA Loan Options"
+      },
+      "social": {
+        "primary": "Buying your first home? FHA loans can mean a smaller down payment. Learn the requirements and compare FHA mortgage rates.",
+        "short": "FHA loans for first-time buyers, explained.",
+        "hashtags": "#firsttimehomebuyer #fhaloan #mortgage"
+      },
+      "photo_src": "https://d8j0ntlcm91z4.cloudfront.net/user_37kZeY8RPKp46cuvcxjrbCKnFMS/hf_20261207_165859_55f7e2b2-2935-428d-b58c-087ca684c03a.png"
+    }
+  },
+  "sizes": [
+    {
+      "size": "300x250",
+      "use": "Display: medium rectangle"
+    },
+    {
+      "size": "728x90",
+      "use": "Display: leaderboard"
+    },
+    {
+      "size": "160x600",
+      "use": "Display: skyscraper"
+    },
+    {
+      "size": "300x600",
+      "use": "Display: half page"
+    },
+    {
+      "size": "1200x628",
+      "use": "Facebook/LinkedIn feed, email header"
+    },
+    {
+      "size": "1080x1080",
+      "use": "Instagram/Facebook square"
+    },
+    {
+      "size": "1080x1920",
+      "use": "Stories / Reels / TikTok"
+    }
+  ]
+}
