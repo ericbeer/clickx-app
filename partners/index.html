@@ -295,7 +295,7 @@ async function partnersView(){await loadPartners();const el=$("v-partners");
   el.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{const k="p"+b.dataset.pp;open.has(k)?open.delete(k):open.add(k);partnersView()});
   el.querySelectorAll(".card[data-pe]").forEach(c=>{const id=c.dataset.pe,msg=c.querySelector(".msg"),q=k=>c.querySelector(k);
     q(".e-save").onclick=async()=>{const u={name:q(".e-n").value.trim(),company:q(".e-c").value.trim()||null,email:q(".e-e").value.trim().toLowerCase()||null,margin_pct:q(".e-m").value===""?null:+q(".e-m").value,status:q(".e-s").value,payout_method:q(".e-pm").value.trim()||null,notes:q(".e-no").value.trim()||null};if(q(".e-a"))u.account_manager=q(".e-a").value||null;
-      msg.textContent="Saving…";const r=await sb.from("partners").update(u).eq("id",id);msg.textContent=r.error?r.error.message:"Saved.";if(!r.error){await loadPartners()}};
+      msg.textContent="Saving…";const r=await sb.from("partners").update(u).eq("id",id);msg.textContent=r.error?r.error.message:"Saved.";if(!r.error){q(".e-inv").disabled=!u.email;await loadPartners()}};
     q(".e-gen").onclick=()=>{q(".e-pw").value=genPw()};
     q(".e-setpw").onclick=async()=>{const pw=q(".e-pw").value.trim();if(pw.length<8){msg.textContent="Password needs 8+ characters. Press Generate.";return}
       msg.textContent="Saving login…";const {data,error}=await sb.functions.invoke("partner-login",{body:{action:"set_password",partner_id:id,password:pw}});
