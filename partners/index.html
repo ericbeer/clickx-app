@@ -103,7 +103,8 @@ const m$=v=>"$"+(+v||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumF
 const n=v=>(+v||0).toLocaleString("en-US");
 const iso=d=>d.toISOString().slice(0,10);
 let ME=null, role=null, view=null, offers=[], partners=[], advertisers=[], team=[], myEmail="";
-const open=new Set(), XSEL=new Set();
+const open=new Set(), XSEL=new Set();let AS=null; /* admin/manager viewing as a partner */
+const asOffers=()=>{const p=partners.find(x=>x.id===AS);return p&&p.status!=="paused"?offers.filter(o=>o.status==="active").map(o=>({id:o.id,name:o.name})):[]};
 
 function setRange(days){const e=new Date(),s=new Date();if(days===1){e.setDate(e.getDate()-1);s.setDate(s.getDate()-1)}else if(days>1)s.setDate(s.getDate()-(days-1));$("d1").value=iso(s);$("d2").value=iso(e);load()}
 document.querySelectorAll("[data-r]").forEach(b=>b.onclick=()=>setRange(+b.dataset.r));
@@ -127,6 +128,14 @@ async function boot(){
   else if((await sb.from("managers").select("user_id").eq("user_id",session.user.id)).data?.length){role="manager";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];$("who").textContent=session.user.email+" · account manager";}
   else{const {data:me}=await sb.rpc("my_partner");if(me&&me.length){role="partner";ME=me[0];$("who").textContent=me[0].name+" · "+me[0].id;if(!ME.terms_accepted_at){$("datebar").hidden=true;return termsGate()}}else{$("v-report").innerHTML=`<h1>Account not set up yet</h1><p class="mut">Ask Intent Calls to link your email to a partner account.</p>`;$("datebar").hidden=true;return}}
   const tabs=role==="admin"?[["report","Report"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["cre","Creatives"],["dash","Dashboard logins"],["team","Team"]]:role==="manager"?[["report","My partners"],["links","Offers & links"],["cre","Creatives"],["partners","Partners"]]:[["mine","My earnings"],["mylinks","My links"],["cre","Creatives"]];
+  if(role==="admin"||role==="manager"){const want=(new URLSearchParams(location.search).get("as")||"").toUpperCase();const pp=partners.find(x=>x.id===want);
+    if(pp){AS=pp.id;const real=role;role="partner";const {data:td}=await sb.rpc("partner_terms_days");ME={id:pp.id,name:pp.name,company:pp.company,terms_accepted_at:pp.terms_accepted_at||new Date().toISOString(),pay_terms_days:td};
+      tabs.splice(0,tabs.length,["mine","My earnings"],["mylinks","My links"],["cre","Creatives"]);$("who").textContent=pp.name+" · "+pp.id;
+      const bar=document.createElement("div");bar.style.cssText="background:#fff4cc;border-bottom:2px solid #e0a100;padding:8px 16px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap";
+      bar.innerHTML=`<b>Viewing as ${esc(pp.name)} (${esc(pp.id)})</b><span class="mut">This is exactly what the partner sees. Read only.</span><span class="sp" style="flex:1"></span><label style="display:flex;gap:6px;align-items:center">Switch partner<select id="asp">${partners.map(p=>`<option value="${esc(p.id)}" ${p.id===pp.id?"selected":""}>${esc(p.name)} (${esc(p.id)})</option>`).join("")}</select></label><button id="asx">Exit to ${real}</button>`;
+      document.querySelector("header").after(bar);$("chpw").hidden=true;$("asp").onchange=()=>location.replace(location.pathname+"?as="+encodeURIComponent($("asp").value)+location.hash);$("asx").onclick=()=>location.replace(location.pathname+"#report")}
+    else{const s=document.createElement("select");s.id="asp";s.style.cssText="margin-left:8px;max-width:14em";s.title="See the portal exactly as a partner sees it";s.innerHTML=`<option value="">View as partner…</option>`+partners.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.id)})</option>`).join("");
+      $("who").after(s);s.onchange=()=>{if(s.value)location.assign(location.pathname+"?as="+encodeURIComponent(s.value)+"#mine")}}}
   $("nav").innerHTML=tabs.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join("");
   addEventListener("hashchange",route);setRange(7);route();
 }
@@ -145,7 +154,7 @@ const DIMS={network:["Network",r=>"all",r=>"Total network"],partner:["Partner",r
   source:["Source (s1)",r=>r.source,r=>esc(r.source)],s2:["Campaign (s2)",r=>r.s2,r=>esc(r.s2)],country:["Country",r=>r.country,r=>esc(r.country)],day:["Day",r=>r.day,r=>esc(r.day)]};
 let CUBE=[];
 async function report(){const el=$("v-"+(role==="partner"?"mine":"report"));el.innerHTML=`<p class="mut">Loading…</p>`;
-  const P=role==="partner";const {data,error}=await sb.rpc(P?"partner_cube":"report_cube",{p_start:$("d1").value,p_end:$("d2").value});
+  const P=role==="partner";const {data,error}=AS?await sb.rpc("partner_cube_for",{p_partner:AS,p_start:$("d1").value,p_end:$("d2").value}):await sb.rpc(P?"partner_cube":"report_cube",{p_start:$("d1").value,p_end:$("d2").value});
   if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
   CUBE=(data||[]).map(r=>P?{...r,gross:+r.earnings,payout:+r.earnings,net:0}:r);if(P&&(RS.by==="partner"||RS.by==="advertiser")){RS.by="offer";RS.then="source"}
   drawReport()}
@@ -336,7 +345,7 @@ const CRE_PUB=SB_URL+"/storage/v1/object/public/creatives/";let CRE=null,CRE_V=D
 async function creView(){const el=$("v-cre");
   if(!CRE){try{CRE=await fetch("/partners/creatives/creatives.json?"+Date.now()).then(r=>r.json())}catch(e){el.innerHTML=`<p class="err">Couldn't load creatives.</p>`;return}}
   let list,pid;
-  if(role==="partner"){const {data}=await sb.rpc("my_offers");list=(data||[]).map(o=>o.id);pid=ME.id}
+  if(role==="partner"){const data=AS?asOffers():(await sb.rpc("my_offers")).data;list=(data||[]).map(o=>o.id);pid=ME.id}
   else{list=offers.filter(o=>o.status==="active").map(o=>o.id);pid=$("crp")?.value||partners[0]?.id||"P001"}
   const oname=id=>(offers.find(o=>o.id==id)||{}).name||CRE.offers[id]?.display?.headlines?.[0]||id;
   const L=(id,ch)=>`${SHORT_BASE}${id}/${pid}?s1=${ch}`;
@@ -439,7 +448,7 @@ function termsGate(){const el=$("v-report");el.hidden=false;
   <button id="agb" disabled>Accept and continue</button> <span id="agm" class="msg"></span>`;
   $("agc").onchange=()=>$("agb").disabled=!$("agc").checked;
   $("agb").onclick=async()=>{const {error}=await sb.rpc("accept_terms");if(error){$("agm").textContent=error.message;$("agm").className="msg err"}else location.reload()};}
-async function myLinks(){const el=$("v-mylinks");const {data,error}=await sb.rpc("my_offers");
+async function myLinks(){const el=$("v-mylinks");const {data,error}=AS?{data:asOffers(),error:null}:await sb.rpc("my_offers");
   if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
   const L=o=>`${SHORT_BASE}${o}/${ME.id}?s1={placement}&s2={campaign}&s3={ad}`;
   el.innerHTML=`<h1>Your tracking links</h1><p class="mut">Use these links in your ads. Replace {placement}, {campaign} and {ad} with your own sub IDs (s1 to s5), or remove them. Results by s1 show in My earnings.</p>
