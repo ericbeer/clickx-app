@@ -83,6 +83,7 @@ th.s{cursor:pointer}th.s:hover{color:var(--ink)}th.on{color:var(--ink)}
   <section id="v-recon" hidden></section>
   <section id="v-adv" hidden></section>
   <section id="v-team" hidden></section>
+  <section id="v-dash" hidden></section>
   <section id="v-mine" hidden></section>
   <section id="v-mylinks" hidden></section>
   <div class="foot"><a href="/partners/agreement.html" target="_blank">Partner agreement</a><a href="/terms.html" target="_blank">Terms</a><a href="/privacy.html" target="_blank">Privacy</a><p style="margin:10px 0 0">Figures are estimates until final. Revenue updates within minutes as the advertiser reports it and is replaced by the advertiser's final daily number. Partners are paid only on revenue the advertiser actually pays Intent Calls, on the advertiser's payment terms plus 5 days. Invalid, fraudulent or reversed traffic is not paid and may be deducted. &copy; 2026 Intent Calls, LLC.</p></div>
@@ -124,7 +125,7 @@ async function boot(){
   if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];await loadTeam();}
   else if((await sb.from("managers").select("user_id").eq("user_id",session.user.id)).data?.length){role="manager";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];$("who").textContent=session.user.email+" · account manager";}
   else{const {data:me}=await sb.rpc("my_partner");if(me&&me.length){role="partner";ME=me[0];$("who").textContent=me[0].name+" · "+me[0].id;if(!ME.terms_accepted_at){$("datebar").hidden=true;return termsGate()}}else{$("v-report").innerHTML=`<h1>Account not set up yet</h1><p class="mut">Ask Intent Calls to link your email to a partner account.</p>`;$("datebar").hidden=true;return}}
-  const tabs=role==="admin"?[["report","Report"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["team","Team"]]:role==="manager"?[["report","My partners"],["links","Offers & links"],["partners","Partners"]]:[["mine","My earnings"],["mylinks","My links"]];
+  const tabs=role==="admin"?[["report","Report"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["dash","Dashboard logins"],["team","Team"]]:role==="manager"?[["report","My partners"],["links","Offers & links"],["partners","Partners"]]:[["mine","My earnings"],["mylinks","My links"]];
   $("nav").innerHTML=tabs.map(([k,l])=>`<a href="#${k}" data-v="${k}">${l}</a>`).join("");
   addEventListener("hashchange",route);setRange(7);route();
 }
@@ -134,7 +135,7 @@ function route(){const h=location.hash.slice(1);const ok=[...$("nav").querySelec
 async function loadPartners(){const r=await sb.from("partners").select("*").order("id");partners=r.data||[]}
 
 async function load(){if(!view||!$("d1").value)return;
-  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView();if(view==="mylinks")return myLinks()}
+  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView();if(view==="mylinks")return myLinks();if(view==="dash")return dashView()}
 
 /* ---------- reporting (admin, manager, partner) ---------- */
 const RS={by:"partner",then:"offer",f:{partner:"",offer:"",advertiser:"",source:"",country:""},min:{c:"",s:"",r:""},sort:"g",dir:-1};
@@ -316,6 +317,41 @@ async function teamView(){await loadTeam();const el=$("v-team");
     const r=await sb.from("team").insert({email:e,name:$("tn").value.trim()||null,role:$("tr").value});$("tmsg").textContent=r.error?r.error.message:"Added. They can sign in now.";if(!r.error)teamView()};
   el.querySelectorAll("[data-role]").forEach(s=>s.onchange=async()=>{await sb.from("team").update({role:s.value}).eq("email",s.dataset.role)});
   el.querySelectorAll("[data-del]").forEach(b=>b.onclick=async()=>{if(b.dataset.c){await sb.from("team").delete().eq("email",b.dataset.del);teamView()}else{b.dataset.c=1;b.textContent="Confirm remove"}});
+}
+
+/* ---------- advertiser dashboard logins + daily check ---------- */
+async function dashView(){const el=$("v-dash");el.innerHTML=`<p class="mut">Loading…</p>`;
+  const [L,C,S]=await Promise.all([sb.from("advertiser_logins").select("*"),sb.from("dashboard_checks").select("*").order("checked_at",{ascending:false}).limit(60),sb.rpc("pull_status")]);
+  if(L.error){el.innerHTML=`<p class="err">${esc(L.error.message)}</p>`;return}
+  const LG={};(L.data||[]).forEach(x=>LG[x.advertiser_id]=x);const checks=C.data||[];const st=(S.data||[])[0];
+  const ago=t=>{if(!t)return"never";const m=Math.round((Date.now()-new Date(t))/60000);return m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"};
+  const nyDay=d=>new Date(d).toLocaleDateString("en-CA",{timeZone:"America/New_York"});
+  const today=nyDay(Date.now()),yest=nyDay(Date.now()-864e5);
+  const card=a=>{const l=LG[a.id]||{};const mine=checks.filter(c=>c.advertiser_id===a.id);const doneToday=mine.some(c=>nyDay(c.checked_at)===today);const last=mine[0];
+    return `<div class="card" data-adv="${esc(a.id)}" style="margin:12px 0">
+    <div class="bar" style="margin:0 0 8px"><b style="font-size:18px">${esc(a.name)}</b><span class="mut">${esc(a.id)}</span><span class="sp"></span>
+      ${l.dashboard_url?`<button class="opn" type="button" data-u="${esc(l.dashboard_url)}">Open dashboard ↗</button>`:""}
+      ${doneToday?`<span class="net">✓ Checked today</span>`:`<span style="color:var(--red);font-weight:700">Not checked today</span>`}${last?` <span class="mut" style="font-size:13px">· last: ${last.matched?'<span class="net">match</span>':'<span style="color:var(--red)">mismatch</span>'} ${ago(last.checked_at)}</span>`:""}</div>
+    <div class="bar"><label>Dashboard URL<input class="lu" value="${esc(l.dashboard_url||"")}" placeholder="https://…"></label>
+      <label>Username<span style="display:flex;gap:4px"><input class="ln" value="${esc(l.username||"")}"><button class="ghost cpy" data-f="ln" type="button">Copy</button></span></label>
+      <label>Password<span style="display:flex;gap:4px"><input class="lp" type="password" value="${esc(l.password||"")}" autocomplete="off"><button class="ghost shw" type="button">Show</button><button class="ghost cpy" data-f="lp" type="button">Copy</button></span></label>
+      <button class="lsv">Save login</button><span class="msg lmsg"></span></div>
+    <p class="mut" style="font-size:13px;margin:10px 0 4px"><b>Daily check:</b> open their dashboard, read the numbers for one day, type them here. We compare them with what we pulled from their API.</p>
+    <div class="bar"><label>Day<input class="cd" type="date" value="${yest}"></label><label>Page views<input class="cpv num" type="number" min="0"></label><label>Paid clicks<input class="ccl num" type="number" min="0"></label><label>Revenue $<input class="crv num" type="number" step="0.01" min="0"></label><label>Note<input class="cn" placeholder="optional"></label><button class="csv">Check</button><span class="msg cmsg"></span></div>
+    ${mine.length?`<div class="scroll"><table style="min-width:760px;margin-top:6px"><thead><tr><th style="text-align:left">Day</th><th>Their page views</th><th>Ours</th><th>Their paid clicks</th><th>Ours</th><th>Their revenue</th><th>Ours</th><th>Result</th><th style="text-align:left">Checked</th></tr></thead><tbody>${mine.slice(0,14).map(c=>`<tr><td style="text-align:left">${esc(c.day)}</td><td>${c.dash_page_views??"—"}</td><td>${c.our_page_views}</td><td>${c.dash_clicks??"—"}</td><td>${c.our_clicks}</td><td>${c.dash_revenue==null?"—":m$(c.dash_revenue)}</td><td>${m$(c.our_revenue)}</td><td>${c.matched?'<span class="net">✓ Match</span>':'<b style="color:var(--red)">✗ Mismatch</b>'}</td><td style="text-align:left" class="mut">${esc(c.checked_by||"")} · ${ago(c.checked_at)}${c.note?" · "+esc(c.note):""}</td></tr>`).join("")}</tbody></table></div>`:""}
+    </div>`};
+  el.innerHTML=`<h1>Dashboard logins</h1>
+  <div class="figs"><div><b>${ago(st?.pulled_at)}</b><span>last pull from OfferBucks API${st&&st.status!==200?` (error ${st.status})`:""}</span></div><div><b>${st?.last_synced?ago(st.last_synced):"—"}</b><span>OfferBucks last updated its data</span></div><div><b>Hourly</b><span>we pull, plus a full 14-day refresh nightly</span></div></div>
+  <p class="mut" style="font-size:13px">Admins only. Logins open in a new tab. Check each advertiser at least once a day; a mismatch means our pulled numbers differ from their dashboard.</p>
+  ${advertisers.map(card).join("")}`;
+  el.querySelectorAll(".card[data-adv]").forEach(c=>{const q=s=>c.querySelector(s),adv=c.dataset.adv;
+    if(q(".opn"))q(".opn").onclick=()=>window.open(q(".opn").dataset.u,"_blank","noopener");
+    q(".shw").onclick=()=>{const p=q(".lp");p.type=p.type==="password"?"text":"password";q(".shw").textContent=p.type==="password"?"Show":"Hide"};
+    c.querySelectorAll(".cpy").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(q("."+b.dataset.f).value);b.textContent="Copied"}catch(e){b.textContent="Select it"}});
+    q(".lsv").onclick=async()=>{const r=await sb.from("advertiser_logins").upsert({advertiser_id:adv,dashboard_url:q(".lu").value.trim()||null,username:q(".ln").value.trim()||null,password:q(".lp").value||null,updated_at:new Date().toISOString(),updated_by:myEmail});q(".lmsg").textContent=r.error?r.error.message:"Saved.";if(!r.error)dashView()};
+    q(".csv").onclick=async()=>{const v=s=>q(s).value===""?null:+q(s).value;if(v(".cpv")==null&&v(".ccl")==null&&v(".crv")==null){q(".cmsg").textContent="Type at least one number from their dashboard.";return}
+      const r=await sb.rpc("log_dashboard_check",{p_adv:adv,p_day:q(".cd").value,p_pv:v(".cpv"),p_clicks:v(".ccl"),p_rev:v(".crv"),p_note:q(".cn").value});
+      if(r.error){q(".cmsg").textContent=r.error.message;return}dashView()}});
 }
 
 /* ---------- reconcile ---------- */
