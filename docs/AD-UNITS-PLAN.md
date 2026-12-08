@@ -97,6 +97,21 @@ The feed builds its search block from `kw=` on the campaign URL: a comma list, w
 
 ---
 
+## 3c. Hosted pages (no embed needed)
+
+Partners who don't have a thank-you page get a **hosted link** to a page we run, like the topicsbuzz "choices" page.
+
+- **Link format (Everflow-style):** `https://{hosted domain}/{page ID}/{partner ID}?s1=…&s5=`
+- **Same page record:** a hosted page is an `ad_pages` row with `hosted = true`. It has the same units 1–6, rotation, keywords, report and auto-optimize as an embedded page.
+- **No thank-you header on hosted pages:** visitors from cold traffic didn't submit anything, so the page opens on "What are you looking for?" and the "You're all set" header is dropped. Sponsored label, privacy and contact links stay.
+- **Partner sees:** a "Hosted link" button on My links that copies their link, plus the same per-unit payout report.
+- **Domain:** a neutral consumer-facing domain or subdomain (TBD with Eric; any DNS change needs his OK first). The page is static HTML in this GitHub repo and is served by the same `serve-units` function.
+- **Traffic rules:** partners must declare the source for hosted links (email, push, native, social). Same scrub and quality alerts as offer links.
+
+Add `hosted boolean default false` to `ad_pages`.
+
+---
+
 ## 4. Data (new Supabase tables)
 
 ```sql
