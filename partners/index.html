@@ -91,6 +91,7 @@ th.s{cursor:pointer}th.s:hover{color:var(--ink)}th.on{color:var(--ink)}
   <section id="v-activity" hidden></section>
   <section id="v-traffic" hidden></section>
   <section id="v-messages" hidden></section>
+  <section id="v-margin" hidden></section>
   <div class="foot"><a href="/partners/agreement.html" target="_blank">Partner agreement</a><a href="/terms.html" target="_blank">Terms</a><a href="/privacy.html" target="_blank">Privacy</a><p style="margin:10px 0 0">Figures are estimates until final. Revenue updates within minutes as the advertiser reports it and is replaced by the advertiser's final daily number. Partners are paid only on revenue the advertiser actually pays Intent Calls, on the advertiser's payment terms plus 5 days. Invalid, fraudulent or reversed traffic is not paid and may be deducted. &copy; 2026 Intent Calls, LLC.</p></div>
 </main>
 </div>
@@ -111,7 +112,7 @@ const open=new Set(), XSEL=new Set();let AS=null; /* admin/manager viewing as a 
 /* Partner payout % is what we pay the partner; we store our margin (100 - payout). */
 let DEFM=30, SHOWARCH=false, SCRUB=[];
 const mOf=p=>p.margin_pct??DEFM, payLabel=p=>p.pay_model==="cpc"?`<b>CPC</b> $${(+p.cpc_rate||0).toFixed(3).replace(/0$/,"")} per click`:`${100-mOf(p)}% payout <span class="mut">· we keep ${mOf(p)}%${p.margin_pct==null?" (default)":""}</span>`;
-const ovRow=x=>`<div class="bar e-sr" style="margin:4px 0"><select class="e-so">${offers.map(o=>`<option value="${o.id}" ${o.id===x.offer_id?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("")}</select><label style="flex-direction:row;display:flex;gap:4px;align-items:center;font-weight:400">Pay<select class="e-opm"><option value="" ${!x.pay_model?"selected":""}>same as account</option><option value="revshare" ${x.pay_model==="revshare"?"selected":""}>rev share</option><option value="cpc" ${x.pay_model==="cpc"?"selected":""}>CPC</option></select></label><label class="e-ocw" style="flex-direction:row;display:flex;gap:4px;align-items:center;font-weight:400" ${x.pay_model==="cpc"?"":"hidden"}>$<input class="e-ocr num" type="number" min="0" max="9" step="0.005" value="${x.cpc_rate??""}" placeholder="0.03" style="width:6em">/click</label><label style="flex-direction:row;display:flex;gap:4px;align-items:center;font-weight:400">Scrub<input class="e-sp num" type="number" min="0" max="100" step="0.5" value="${x.scrub_pct??""}" placeholder="acct" style="width:5em">%</label><button class="ghost e-sx" style="min-height:30px;padding:2px 10px">Remove</button></div>`;
+const ovRow=x=>`<div class="bar e-sr" style="margin:4px 0"><select class="e-so">${offers.map(o=>`<option value="${o.id}" ${o.id===x.offer_id?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("")}</select><label style="flex-direction:row;display:flex;gap:4px;align-items:center;font-weight:400">Pay<select class="e-opm"><option value="" ${!x.pay_model?"selected":""}>same as account</option><option value="revshare" ${x.pay_model==="revshare"?"selected":""}>rev share</option><option value="cpc" ${x.pay_model==="cpc"?"selected":""}>CPC</option></select></label><label class="e-ocw" style="flex-direction:row;display:flex;gap:4px;align-items:center;font-weight:400" ${x.pay_model==="cpc"?"":"hidden"}>$<input class="e-ocr num" type="number" min="0" max="9" step="0.005" value="${x.cpc_rate??""}" placeholder="0.03" style="width:6em">/click</label><label style="flex-direction:row;display:flex;gap:4px;align-items:center;font-weight:400">Scrub<input class="e-sp num" type="number" min="0" max="100" step="0.5" value="${x.scrub_pct??""}" placeholder="acct" style="width:5em">%</label>${x.margin_pct!=null&&x.pay_model!=="cpc"?`<span class="mut" style="font-size:13px">payout ${100-x.margin_pct}% (Margin planner)</span>`:""}<button class="ghost e-sx" style="min-height:30px;padding:2px 10px">Remove</button></div>`;
 const marginFrom=v=>v===""?null:Math.min(100,Math.max(0,100-(+v)));
 const livePartners=()=>partners.filter(p=>p.status!=="archived");
 const logA=(a,t,d)=>{try{sb.rpc("log_action",{p_action:a,p_target:t==null?null:String(t),p_details:d??null}).then(()=>{},()=>{})}catch(e){}};
@@ -138,7 +139,7 @@ async function boot(){
   if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();{const s=await sb.from("settings").select("value").eq("key","default_margin");const v=+(s.data?.[0]?.value?.[0]);if(v>=0&&v<=100)DEFM=v}const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];await loadTeam();}
   else if((await sb.from("managers").select("user_id").eq("user_id",session.user.id)).data?.length){role="manager";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];$("who").textContent=session.user.email+" · account manager";}
   else{const {data:me}=await sb.rpc("my_partner");if(me&&me.length){role="partner";ME=me[0];$("who").textContent=me[0].name+" · "+me[0].id;if(!ME.terms_accepted_at){$("datebar").hidden=true;return termsGate()}}else{$("v-report").innerHTML=`<h1>Account not set up yet</h1><p class="mut">Ask Intent Calls to link your email to a partner account.</p>`;$("datebar").hidden=true;return}}
-  const tabs=role==="admin"?[["report","Report"],["quality","Quality"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["cre","Creatives"],["dash","Dashboard logins"],["messages","Messages"],["team","Team"],["activity","Activity"]]:role==="manager"?[["report","My partners"],["quality","Quality"],["links","Offers & links"],["cre","Creatives"],["partners","Partners"],["messages","Messages"]]:[["mine","My earnings"],["mylinks","My links"],["traffic","My traffic"],["cre","Creatives"]];
+  const tabs=role==="admin"?[["report","Report"],["margin","Margin planner"],["quality","Quality"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["cre","Creatives"],["dash","Dashboard logins"],["messages","Messages"],["team","Team"],["activity","Activity"]]:role==="manager"?[["report","My partners"],["margin","Margin planner"],["quality","Quality"],["links","Offers & links"],["cre","Creatives"],["partners","Partners"],["messages","Messages"]]:[["mine","My earnings"],["mylinks","My links"],["traffic","My traffic"],["cre","Creatives"]];
   if(role==="admin"||role==="manager"){const want=(new URLSearchParams(location.search).get("as")||"").toUpperCase();const pp=partners.find(x=>x.id===want);
     if(pp){AS=pp.id;const real=role;role="partner";logA("view_as_partner",pp.id);const {data:td}=await sb.rpc("partner_terms_days");ME={id:pp.id,name:pp.name,company:pp.company,terms_accepted_at:pp.terms_accepted_at||new Date().toISOString(),pay_terms_days:td};
       tabs.splice(0,tabs.length,["mine","My earnings"],["mylinks","My links"],["traffic","My traffic"],["cre","Creatives"]);$("who").textContent=pp.name+" · "+pp.id;
@@ -152,25 +153,26 @@ async function boot(){
 }
 function route(){const h=location.hash.slice(1);const ok=[...$("nav").querySelectorAll("a")].map(a=>a.dataset.v);view=ok.includes(h)?h:ok[0];
   ok.concat(["report"]).forEach(k=>{const s=$("v-"+k);if(s)s.hidden=k!==view});$("nav").querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.dataset.v===view));
-  $("datebar").hidden=!(view==="report"||view==="mine"||view==="recon"||view==="adv"||view==="quality"||view==="activity");load()}
+  $("datebar").hidden=!(view==="report"||view==="mine"||view==="recon"||view==="adv"||view==="quality"||view==="activity"||view==="margin");load()}
 async function loadPartners(){const r=await sb.from("partners").select("*").order("id");partners=r.data||[]}
 
 async function load(){if(!view||!$("d1").value)return;
-  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView();if(view==="mylinks")return myLinks();if(view==="dash")return dashView();if(view==="cre")return creView();if(view==="quality")return qualityView();if(view==="activity")return activityView();if(view==="traffic")return trafficView();if(view==="messages")return messagesView()}
+  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView();if(view==="mylinks")return myLinks();if(view==="dash")return dashView();if(view==="cre")return creView();if(view==="quality")return qualityView();if(view==="activity")return activityView();if(view==="traffic")return trafficView();if(view==="messages")return messagesView();if(view==="margin")return marginView()}
 
 /* ---------- reporting (admin, manager, partner) ---------- */
 const RS={by:"partner",then:"offer",f:{partner:"",offer:"",advertiser:"",source:"",country:""},min:{c:"",s:"",r:""},sort:"g",dir:-1};
 const DIMS={network:["Network",r=>"all",r=>"Total network"],partner:["Partner",r=>r.partner_id,r=>`<b>${esc(r.partner_name)}</b> <span class="mut">${esc(r.partner_id)}${r.company?" · "+esc(r.company):""}</span>`],
   offer:["Offer",r=>String(r.offer_id??"—"),r=>`<b>${r.offer_id??"—"}</b> · ${esc(r.offer_name??"custom URL")}`],advertiser:["Advertiser",r=>r.advertiser_id||"—",r=>esc(r.advertiser_name||"No advertiser")],
-  source:["Source (s1)",r=>r.source,r=>esc(r.source)],s2:["Campaign (s2)",r=>r.s2,r=>esc(r.s2)],country:["Country",r=>r.country,r=>esc(r.country)],day:["Day",r=>r.day,r=>esc(r.day)]};
+  source:["Source (s1)",r=>r.source,r=>esc(r.source)],s2:["Campaign (s2)",r=>r.s2,r=>esc(r.s2)],country:["Country",r=>r.country,r=>esc(r.country)],referrer:["Referrer site",r=>r.ref_domain||"(no referrer)",r=>esc(r.ref_domain||"(no referrer)")],refurl:["Referrer page",r=>r.ref_url||"(no referrer)",r=>/^https?:/.test(r.ref_url||"")?`<a href="${esc(r.ref_url)}" target="_blank" rel="noopener noreferrer">${esc(r.ref_url.length>70?r.ref_url.slice(0,70)+"…":r.ref_url)}</a>`:esc(r.ref_url||"(no referrer)")],day:["Day",r=>r.day,r=>esc(r.day)]};
+const ADMIN_DIMS=["partner","advertiser","referrer","refurl"];
 let CUBE=[];
 async function report(){const el=$("v-"+(role==="partner"?"mine":"report"));el.innerHTML=`<p class="mut">Loading…</p>`;
-  const P=role==="partner";const {data,error}=AS?await sb.rpc("partner_cube_for",{p_partner:AS,p_start:$("d1").value,p_end:$("d2").value}):await sb.rpc(P?"partner_cube":"report_cube2",{p_start:$("d1").value,p_end:$("d2").value});
+  const P=role==="partner";const {data,error}=AS?await sb.rpc("partner_cube_for",{p_partner:AS,p_start:$("d1").value,p_end:$("d2").value}):await sb.rpc(P?"partner_cube":"report_cube3",{p_start:$("d1").value,p_end:$("d2").value});
   if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
-  CUBE=(data||[]).map(r=>P?{...r,gross:+r.earnings,payout:+r.earnings,net:0}:r);if(P&&(RS.by==="partner"||RS.by==="advertiser")){RS.by="offer";RS.then="source"}
+  CUBE=(data||[]).map(r=>P?{...r,gross:+r.earnings,payout:+r.earnings,net:0}:r);if(P&&ADMIN_DIMS.includes(RS.by)){RS.by="offer";RS.then="source"}if(P&&ADMIN_DIMS.includes(RS.then))RS.then="source";
   drawReport()}
 function drawReport(){const P=role==="partner";const el=$("v-"+(P?"mine":"report"));
-  const dims=Object.keys(DIMS).filter(k=>!P||!["partner","advertiser"].includes(k));
+  const dims=Object.keys(DIMS).filter(k=>!P||!ADMIN_DIMS.includes(k));
   const F=RS.f,uniq=k=>[...new Map(CUBE.map(r=>[DIMS[k][1](r),r])).values()];
   const opt=(k,v)=>`<option value="">All</option>`+uniq(k).map(r=>{const id=DIMS[k][1](r);return `<option value="${esc(id)}" ${id===v?"selected":""}>${DIMS[k][2](r).replace(/<[^>]+>/g,"")}</option>`}).join("");
   const rows=CUBE.filter(r=>(!F.partner||r.partner_id===F.partner)&&(!F.offer||String(r.offer_id)===F.offer)&&(!F.advertiser||(r.advertiser_id||"—")===F.advertiser)&&(!F.source||r.source.toLowerCase().includes(F.source.toLowerCase()))&&(!F.country||r.country===F.country));
@@ -178,11 +180,11 @@ function drawReport(){const P=role==="partner";const el=$("v-"+(P?"mine":"report
   const T=agg(rows);const pct=(a,b)=>b?(100*a/b).toFixed(1)+"%":"—";const epc=(a,b)=>b?"$"+(a/b).toFixed(3):"—";
   const groups=k=>{const G={};rows.forEach(r=>{const id=DIMS[k][1](r);(G[id]??={id,lab:DIMS[k][2](r),rows:[]}).rows.push(r)});return Object.values(G).map(g=>({...g,t:agg(g.rows)}))};
   const pass=t=>(!RS.min.c||t.c>=+RS.min.c)&&(!RS.min.s||t.s>=+RS.min.s)&&(!RS.min.r||t.g>=+RS.min.r);
-  const key={c:t=>t.c,s:t=>t.s,cr:t=>t.c?t.v/t.c:0,g:t=>t.g,epc:t=>t.c?t.g/t.c:0,pay:t=>t.pay,net:t=>t.net,m:t=>t.g?t.net/t.g:0,x:t=>t.x};
+  const key={c:t=>t.c,s:t=>t.s,cr:t=>t.c?t.v/t.c:0,g:t=>t.g,epc:t=>t.c?t.g/t.c:0,pepc:t=>t.c?t.pay/t.c:0,oepc:t=>t.c?t.net/t.c:0,pay:t=>t.pay,net:t=>t.net,m:t=>t.g?t.net/t.g:0,x:t=>t.x};
   const srt=a=>a.sort((x,y)=>RS.dir*((key[RS.sort]||key.g)(x.t)-(key[RS.sort]||key.g)(y.t))||(RS.by==="day"?String(y.id).localeCompare(String(x.id)):0));
-  const cols=P?[["c","Clicks"],["s","Payable"],["cr","Conv. rate"],["g","Earnings"],["epc","EPC"]]:[["c","Clicks"],["x","Scrubbed"],["s","Payable"],["cr","Conv. rate"],["g","Gross revenue"],["epc","EPC"],["pay","Partner payout"],["net","ClickX net"],["m","Margin"]];
+  const cols=P?[["c","Clicks"],["s","Payable"],["cr","Conv. rate"],["g","Earnings"],["epc","EPC"]]:[["c","Clicks"],["x","Scrubbed"],["s","Payable"],["cr","Conv. rate"],["g","Gross revenue"],["epc","Gross EPC"],["pay","Partner payout"],["pepc","Partner EPC"],["net","ClickX net"],["oepc","Our EPC"],["m","Margin"]];
   const cells=t=>P?`<td>${n(t.c)}</td><td>${n(t.s)}</td><td>${pct(t.v,t.c)}</td><td class="pay">${m$(t.g)}</td><td>${epc(t.g,t.c)}</td>`
-    :`<td>${n(t.c)}</td><td>${t.x?`<span title="Scrub saved ${m$(t.xs)}">${n(t.x)}</span>`:'<span class="mut">0</span>'}</td><td>${n(t.s)}</td><td>${pct(t.v,t.c)}</td><td><b>${m$(t.g)}</b></td><td>${epc(t.g,t.c)}</td><td class="pay">${m$(t.pay)}</td><td class="net">${m$(t.net)}</td><td>${pct(t.net,t.g)}</td>`;
+    :`<td>${n(t.c)}</td><td>${t.x?`<span title="Scrub saved ${m$(t.xs)}">${n(t.x)}</span>`:'<span class="mut">0</span>'}</td><td>${n(t.s)}</td><td>${pct(t.v,t.c)}</td><td><b>${m$(t.g)}</b></td><td>${epc(t.g,t.c)}</td><td class="pay">${m$(t.pay)}</td><td class="pay"><b>${epc(t.pay,t.c)}</b></td><td class="net">${m$(t.net)}</td><td class="net"><b>${epc(t.net,t.c)}</b></td><td>${pct(t.net,t.g)}</td>`;
   const top=srt(groups(RS.by).filter(g=>pass(g.t)));
   let h=`<tr class="tot"><td>All${rows.length!==CUBE.length?" (filtered)":""}</td>${cells(T)}</tr>`;
   top.forEach(g=>{const k=RS.by+":"+g.id,ex=open.has(k);h+=`<tr><td>${RS.then?`<button class="plus" data-x="${esc(k)}">${ex?"−":"+"}</button>`:""}${g.lab}</td>${cells(g.t)}</tr>`;
@@ -193,15 +195,15 @@ function drawReport(){const P=role==="partner";const el=$("v-"+(P?"mine":"report
   ${P?`<div class="paybar"><b>Paid Net ${ME.pay_terms_days}</b> on collected revenue: you're paid your share of what the advertiser actually pays us, ${ME.pay_terms_days} days after the end of the month it was earned.</div>`:""}
   <div class="figs"><div><b>${n(T.c)}</b><span>clicks</span></div><div><b>${n(T.s)}</b><span>payable (sales / leads)</span></div><div><b>${pct(T.v,T.c)}</b><span>click → payable</span></div>
   ${P?`<div><b class="pay">${m$(T.g)}</b><span>your estimated earnings</span></div><div><b>${epc(T.g,T.c)}</b><span>earnings per click</span></div>`
-  :`<div><b>${m$(T.g)}</b><span>gross revenue</span></div><div><b>${epc(T.g,T.c)}</b><span>EPC (gross)</span></div><div><b class="pay">${m$(T.pay)}</b><span>partner payouts · ${epc(T.pay,T.c)} EPC</span></div><div><b class="net">${m$(T.net)}</b><span>ClickX keeps · ${pct(T.net,T.g)}</span></div><div><b>${n(T.x)}</b><span>scrubbed clicks · <span class="net">${m$(T.xs)}</span> not paid out</span></div>`}</div>
+  :`<div><b>${m$(T.g)}</b><span>gross revenue</span></div><div><b>${epc(T.g,T.c)}</b><span>gross EPC</span></div><div><b class="pay">${epc(T.pay,T.c)}</b><span>partner EPC · ${m$(T.pay)} paid</span></div><div><b class="net">${epc(T.net,T.c)}</b><span>our EPC · ${m$(T.net)} kept (${pct(T.net,T.g)})</span></div><div><b>${n(T.x)}</b><span>scrubbed clicks · <span class="net">${m$(T.xs)}</span> not paid out</span></div>`}</div>
   <div class="bar" style="margin:4px 0"><span style="font-size:13px;font-weight:600">View by</span><div class="seg">${seg}</div>
    <label style="display:flex;flex-direction:row;gap:6px;align-items:center;font-size:13px">then + by<select id="rthen"><option value="">— nothing —</option>${dims.filter(k=>k!==RS.by&&k!=="network").map(k=>`<option value="${k}" ${RS.then===k?"selected":""}>${DIMS[k][0]}</option>`).join("")}</select></label></div>
   <div class="filters">${P?"":`<label>Partner<select data-f="partner">${opt("partner",F.partner)}</select></label><label>Advertiser<select data-f="advertiser">${opt("advertiser",F.advertiser)}</select></label>`}
    <label>Offer<select data-f="offer">${opt("offer",F.offer)}</select></label><label>Source contains<input data-f="source" value="${esc(F.source)}" placeholder="e.g. fb" style="width:9em"></label><label>Country<select data-f="country">${opt("country",F.country)}</select></label>
    <label>Min clicks<input data-min="c" class="num" type="number" min="0" value="${RS.min.c}"></label><label>Min payable<input data-min="s" class="num" type="number" min="0" value="${RS.min.s}"></label><label>Min ${P?"earnings":"revenue"} $<input data-min="r" class="num" type="number" min="0" step="0.01" value="${RS.min.r}"></label>
    <button class="ghost" id="rclr" style="min-height:34px">Clear filters</button></div>
-  <div class="scroll"><table style="min-width:${P?620:1060}px"><thead><tr><th>${DIMS[RS.by][0]}</th>${cols.map(([k,l])=>`<th class="s ${RS.sort===k?"on":""}" data-s="${k}">${l}${RS.sort===k?(RS.dir<0?" ▼":" ▲"):""}</th>`).join("")}</tr></thead><tbody>${h}</tbody></table></div>
-  <p class="mut" style="font-size:13px">Payable = paid ad clicks the advertiser credits (your sales / leads). Conv. rate = clicks that produced at least one payable event. EPC = ${P?"earnings":"revenue"} ÷ clicks. Days are New York time. Bot clicks are excluded. Click a column to sort; press + to break a row down.</p>`;
+  <div class="scroll"><table style="min-width:${P?620:1240}px"><thead><tr><th>${DIMS[RS.by][0]}</th>${cols.map(([k,l])=>`<th class="s ${RS.sort===k?"on":""}" data-s="${k}">${l}${RS.sort===k?(RS.dir<0?" ▼":" ▲"):""}</th>`).join("")}</tr></thead><tbody>${h}</tbody></table></div>
+  <p class="mut" style="font-size:13px">${P?"":"Gross EPC = revenue ÷ clicks. Partner EPC = what the partner earns ÷ clicks they sent. Our EPC = what we keep ÷ clicks. Referrer = the page the visitor was on when they clicked (blank when the site or app hides it). "}Payable = paid ad clicks the advertiser credits (your sales / leads). Conv. rate = clicks that produced at least one payable event. EPC = ${P?"earnings":"revenue"} ÷ clicks. Days are New York time. Bot clicks are excluded. Click a column to sort; press + to break a row down.</p>`;
   el.querySelectorAll("[data-by]").forEach(b=>b.onclick=()=>{RS.by=b.dataset.by;if(RS.then===RS.by||(!RS.then&&RS.by==="network"))RS.then=RS.by==="partner"?"offer":"partner";if(P&&RS.then==="partner")RS.then="source";drawReport()});
   $("rthen").onchange=e=>{RS.then=e.target.value;drawReport()};
   el.querySelectorAll("[data-f]").forEach(i=>i[i.tagName==="INPUT"?"onchange":"onchange"]=()=>{RS.f[i.dataset.f]=i.value;drawReport()});
@@ -341,10 +343,10 @@ async function partnersView(){await loadPartners();const el=$("v-partners");
     q(".e-save").onclick=async()=>{const u={name:q(".e-n").value.trim(),company:q(".e-c").value.trim()||null,email:q(".e-e").value.trim().toLowerCase()||null,pay_model:q(".e-pb").value,cpc_rate:q(".e-cpc").value===""?null:Math.max(0,+q(".e-cpc").value),margin_pct:marginFrom(q(".e-m").value),scrub_pct:q(".e-sc").value===""?null:Math.min(100,Math.max(0,+q(".e-sc").value)),payout_method:q(".e-pm").value.trim()||null,notes:q(".e-no").value.trim()||null};if(q(".e-a"))u.account_manager=q(".e-a").value||null;
       if(u.pay_model==="cpc"&&!(u.cpc_rate>0)){msg.textContent="Enter the CPC $ per click (e.g. 0.03).";return}
       msg.textContent="Saving…";const r=await sb.from("partners").update(u).eq("id",id);if(r.error){msg.textContent=r.error.message;return}
-      const want=[...c.querySelectorAll(".e-sr")].map(x=>{const sp=x.querySelector(".e-sp").value,pm=x.querySelector(".e-opm").value,cr=x.querySelector(".e-ocr").value;return {partner_id:id,offer_id:+x.querySelector(".e-so").value,scrub_pct:sp===""?null:Math.min(100,Math.max(0,+sp)),pay_model:pm||null,cpc_rate:pm==="cpc"&&cr!==""?Math.max(0,+cr):null}}).filter(w=>w.scrub_pct!=null||w.pay_model);
+      const want=[...c.querySelectorAll(".e-sr")].map(x=>{const sp=x.querySelector(".e-sp").value,pm=x.querySelector(".e-opm").value,cr=x.querySelector(".e-ocr").value;const oid=+x.querySelector(".e-so").value,prev=SCRUB.find(o=>o.partner_id===id&&o.offer_id===oid);return {partner_id:id,offer_id:oid,scrub_pct:sp===""?null:Math.min(100,Math.max(0,+sp)),pay_model:pm||null,cpc_rate:pm==="cpc"&&cr!==""?Math.max(0,+cr):null,margin_pct:pm==="cpc"?null:(prev?.margin_pct??null)}}).filter(w=>w.scrub_pct!=null||w.pay_model||w.margin_pct!=null);
       if(want.some(w=>w.pay_model==="cpc"&&!(w.cpc_rate>0))){msg.textContent="Enter the CPC $ per click for each CPC offer.";return}
       const uniq=[...new Map(want.map(w=>[w.offer_id,w])).values()];const old=SCRUB.filter(x=>x.partner_id===id);
-      const sig=a=>JSON.stringify(a.map(x=>[x.offer_id,x.scrub_pct==null?null:+x.scrub_pct,x.pay_model||null,x.cpc_rate==null?null:+x.cpc_rate]).sort());if(sig(old)!==sig(uniq)){
+      const sig=a=>JSON.stringify(a.map(x=>[x.offer_id,x.scrub_pct==null?null:+x.scrub_pct,x.pay_model||null,x.cpc_rate==null?null:+x.cpc_rate,x.margin_pct==null?null:+x.margin_pct]).sort());if(sig(old)!==sig(uniq)){
         await sb.from("partner_offer_scrub").delete().eq("partner_id",id);if(uniq.length){const r2=await sb.from("partner_offer_scrub").insert(uniq);if(r2.error){msg.textContent=r2.error.message;return}}}
       logA("partner.save",id,{pay_by:u.pay_model,cpc_rate:u.cpc_rate,payout_pct:u.margin_pct==null?null:100-u.margin_pct,scrub_pct:u.scrub_pct,by_offer:uniq.map(x=>`${x.offer_id}: ${x.pay_model==="cpc"?"$"+x.cpc_rate+"/click":x.pay_model||"acct pay"}, scrub ${x.scrub_pct??"acct"}`)});
       await partnersView()};
@@ -500,6 +502,39 @@ async function myLinks(){const el=$("v-mylinks");const {data,error}=AS?{data:asO
   el.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.u);b.textContent="Copied";logA("links.copy",null,{url:b.dataset.u})}catch(e){b.textContent="Select it"}});}
 async function mine(){return report()}
 
+/* ---------- margin planner: what each partner earns per click, and what we keep ---------- */
+let MPT={};
+async function marginView(){const el=$("v-margin");el.innerHTML=`<p class="mut">Loading…</p>`;
+  const {data,error}=await sb.rpc("margin_planner",{p_start:$("d1").value,p_end:$("d2").value});
+  if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
+  const R=(data||[]).filter(r=>+r.clicks>0).sort((a,b)=>b.gross-a.gross||b.clicks-a.clicks);
+  const c3=v=>v==null||!isFinite(v)?"—":"$"+(+v).toFixed(3);
+  const T=R.reduce((t,r)=>({c:t.c+ +r.clicks,g:t.g+ +r.gross,p:t.p+ +r.payout,n:t.n+ +r.net}),{c:0,g:0,p:0,n:0});
+  const row=r=>{const k=r.partner_id+":"+r.offer_id,c=+r.clicks,g=c?r.gross/c:0,pe=c?r.payout/c:0,oe=c?r.net/c:0,perDay=c/Math.max(1,+r.days),t=MPT[k];
+    const tv=t===undefined||t===""?null:+t;const newPct=tv!=null&&g>0?Math.min(100,Math.max(0,Math.round(1000*tv/g)/10)):null;const keep=tv!=null?g-tv:null;
+    const cur=r.pay_model==="cpc"?`CPC ${c3(r.cpc_rate)}`:`${+r.payout_pct}% payout${r.offer_override?' <span class="mut">(this offer)</span>':""}`;
+    return `<tr data-k="${esc(k)}"><td style="text-align:left"><b>${esc(r.partner_name)}</b> <span class="mut">${esc(r.partner_id)}</span></td><td style="text-align:left">${r.offer_id??"—"} · ${esc(r.offer_name||"")}</td>
+      <td>${n(c)}<br><span class="mut" style="font-size:12px">${n(Math.round(perDay))}/day</span></td><td><b>${c3(g)}</b></td><td class="pay"><b>${c3(pe)}</b></td><td class="net"><b>${c3(oe)}</b></td><td style="white-space:nowrap">${cur}</td>
+      <td style="white-space:nowrap">$<input class="num mp-t" type="number" min="0" step="0.005" value="${t??""}" placeholder="0.10" style="width:6em"></td>
+      <td>${newPct==null?'<span class="mut">—</span>':`<b>${newPct}%</b>`}</td><td class="${keep!=null&&keep<0?"err":"net"}">${keep==null?'<span class="mut">—</span>':c3(keep)}</td><td class="${keep!=null&&keep<0?"err":"net"}">${keep==null?'<span class="mut">—</span>':m$(keep*perDay)}</td>
+      <td style="white-space:nowrap">${tv!=null&&g>0?`<button class="mp-pct" style="min-height:30px;padding:2px 10px">Set ${newPct}%</button> <button class="ghost mp-cpc" style="min-height:30px;padding:2px 10px">Pay ${c3(tv)}/click</button>`:""}<span class="msg"></span></td></tr>`};
+  el.innerHTML=`<h1>${R.length?`${c3(T.c?T.g/T.c:0)} gross · ${c3(T.c?T.p/T.c:0)} to partners · ${c3(T.c?T.n/T.c:0)} we keep`:"No traffic in this range"}</h1>
+  <div class="figs"><div><b>${c3(T.c?T.g/T.c:0)}</b><span>gross EPC</span></div><div><b class="pay">${c3(T.c?T.p/T.c:0)}</b><span>partner EPC</span></div><div><b class="net">${c3(T.c?T.n/T.c:0)}</b><span>our EPC</span></div><div><b class="net">${m$(T.n)}</b><span>we kept in range</span></div></div>
+  <p class="mut" style="font-size:13px">For each partner and offer: type the <b>EPC you want the partner to make</b>. We show the payout % that gets them there, what we keep per click, and per day at their current volume. <b>Set %</b> keeps them on revenue share for that offer; <b>Pay $/click</b> switches that offer to a fixed CPC. Changes apply to new revenue from now on. Pick a range with full revenue (e.g. Yesterday or 7 days) — today's revenue is still coming in.</p>
+  <div class="bar"><label style="flex-direction:row;display:flex;gap:6px;align-items:center">Target for every row $<input id="mpall" class="num" type="number" min="0" step="0.005" placeholder="0.10" style="width:6em"></label><button class="ghost" id="mpfill" style="min-height:34px">Fill</button><button class="ghost" id="mpclr" style="min-height:34px">Clear</button></div>
+  <div class="scroll"><table style="min-width:1280px"><thead><tr><th style="text-align:left">Partner</th><th style="text-align:left">Offer</th><th>Clicks</th><th>Gross EPC</th><th>Partner EPC</th><th>Our EPC</th><th>Pay now</th><th>Target partner EPC</th><th>New payout %</th><th>We keep / click</th><th>We keep / day</th><th></th></tr></thead><tbody>${R.map(row).join("")||'<tr><td colspan="12" class="mut">No traffic in this range.</td></tr>'}</tbody></table></div>`;
+  $("mpfill").onclick=()=>{const v=$("mpall").value;R.forEach(r=>MPT[r.partner_id+":"+r.offer_id]=v);marginView()};
+  $("mpclr").onclick=()=>{MPT={};marginView()};
+  el.querySelectorAll("tr[data-k]").forEach(tr=>{const k=tr.dataset.k,[pid,oidS]=k.split(":"),oid=+oidS,r=R.find(x=>x.partner_id+":"+x.offer_id===k),msg=tr.querySelector(".msg");
+    tr.querySelector(".mp-t").onchange=e=>{MPT[k]=e.target.value;marginView()};
+    const save=async(patch,label)=>{if(!oid){msg.textContent="No offer on these clicks.";return}msg.textContent="Saving…";
+      const r2=await sb.from("partner_offer_scrub").upsert({partner_id:pid,offer_id:oid,...patch,updated_at:new Date().toISOString()},{onConflict:"partner_id,offer_id"});
+      if(r2.error){msg.textContent=r2.error.message;return}logA("margin.apply",pid,{offer_id:oid,...patch,target_epc:+MPT[k],gross_epc:+(r.gross/r.clicks).toFixed(4)});delete MPT[k];await marginView();};
+    const bp=tr.querySelector(".mp-pct"),bc=tr.querySelector(".mp-cpc");const tv=+MPT[k],g=r.gross/r.clicks;
+    if(bp)bp.onclick=()=>{const pct=Math.min(100,Math.max(0,Math.round(1000*tv/g)/10));save({pay_model:"revshare",cpc_rate:null,margin_pct:+(100-pct).toFixed(1)},pct+"%")};
+    if(bc)bc.onclick=()=>{if(!bc.dataset.c){bc.dataset.c=1;bc.textContent=`Confirm $${tv.toFixed(3)}/click`;return}save({pay_model:"cpc",cpc_rate:tv,margin_pct:null},"cpc")}})}
+
+
 /* ---------- messages: partner replies (email to partners@mail.clickxtech.com) ---------- */
 let MSHOW="new";
 async function messagesView(){const el=$("v-messages");el.innerHTML=`<p class="mut">Loading…</p>`;
@@ -539,7 +574,7 @@ async function qualityView(){const el=$("v-quality");el.innerHTML=`<p class="mut
 
 /* ---------- activity log (admin) ---------- */
 let ACTF="";
-const ACTN={"invite.email":"Emailed sign-in invite","login.generate_password":"Generated password","login.create":"Created login","login.set_password":"Set new password","login.copy_details":"Copied login details","partner.save":"Saved partner","partner.status":"Changed partner status","auth.sign_in":"Signed in","auth.sign_out":"Signed out","auth.change_own_password":"Changed own password","view_as_partner":"Viewed as partner","links.export":"Exported links","links.copy":"Copied link","links.copy_selected":"Copied links","traffic.view_screenshot":"Opened screenshot","traffic.submit":"Submitted traffic source","traffic.delete":"Removed traffic source","quality.mark_seen":"Marked alerts seen","message.received":"Partner emailed us","message.open":"Opened message"};
+const ACTN={"invite.email":"Emailed sign-in invite","login.generate_password":"Generated password","login.create":"Created login","login.set_password":"Set new password","login.copy_details":"Copied login details","partner.save":"Saved partner","partner.status":"Changed partner status","auth.sign_in":"Signed in","auth.sign_out":"Signed out","auth.change_own_password":"Changed own password","view_as_partner":"Viewed as partner","links.export":"Exported links","links.copy":"Copied link","links.copy_selected":"Copied links","traffic.view_screenshot":"Opened screenshot","traffic.submit":"Submitted traffic source","traffic.delete":"Removed traffic source","quality.mark_seen":"Marked alerts seen","message.received":"Partner emailed us","message.open":"Opened message","margin.apply":"Changed pay (Margin planner)"};
 async function activityView(){const el=$("v-activity");el.innerHTML=`<p class="mut">Loading…</p>`;
   const end=new Date($("d2").value+"T12:00:00");end.setDate(end.getDate()+1);
   const {data,error}=await sb.from("activity_log").select("*").gte("at",$("d1").value).lt("at",iso(end)).order("at",{ascending:false}).limit(1000);
