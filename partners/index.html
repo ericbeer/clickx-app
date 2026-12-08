@@ -92,6 +92,9 @@ th.s{cursor:pointer}th.s:hover{color:var(--ink)}th.on{color:var(--ink)}
   <section id="v-traffic" hidden></section>
   <section id="v-messages" hidden></section>
   <section id="v-margin" hidden></section>
+  <section id="v-units" hidden></section>
+  <section id="v-ureport" hidden></section>
+  <section id="v-myunits" hidden></section>
   <div class="foot"><a href="/partners/agreement.html" target="_blank">Partner agreement</a><a href="/terms.html" target="_blank">Terms</a><a href="/privacy.html" target="_blank">Privacy</a><p style="margin:10px 0 0">Figures are estimates until final. Revenue updates within minutes as the advertiser reports it and is replaced by the advertiser's final daily number. Partners are paid only on revenue the advertiser actually pays Intent Calls, on the advertiser's payment terms plus 5 days. Invalid, fraudulent or reversed traffic is not paid and may be deducted. &copy; 2026 Intent Calls, LLC.</p></div>
 </main>
 </div>
@@ -139,10 +142,10 @@ async function boot(){
   if(adm&&adm.length){role="admin";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();{const s=await sb.from("settings").select("value").eq("key","default_margin");const v=+(s.data?.[0]?.value?.[0]);if(v>=0&&v<=100)DEFM=v}const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];await loadTeam();}
   else if((await sb.from("managers").select("user_id").eq("user_id",session.user.id)).data?.length){role="manager";const r=await sb.from("offers").select("*").order("id");offers=r.data||[];await loadPartners();const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];$("who").textContent=session.user.email+" · account manager";}
   else{const {data:me}=await sb.rpc("my_partner");if(me&&me.length){role="partner";ME=me[0];$("who").textContent=me[0].name+" · "+me[0].id;if(!ME.terms_accepted_at){$("datebar").hidden=true;return termsGate()}}else{$("v-report").innerHTML=`<h1>Account not set up yet</h1><p class="mut">Ask Intent Calls to link your email to a partner account.</p>`;$("datebar").hidden=true;return}}
-  const tabs=role==="admin"?[["report","Report"],["margin","Margin planner"],["quality","Quality"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["cre","Creatives"],["dash","Dashboard logins"],["messages","Messages"],["team","Team"],["activity","Activity"]]:role==="manager"?[["report","My partners"],["margin","Margin planner"],["quality","Quality"],["links","Offers & links"],["cre","Creatives"],["partners","Partners"],["messages","Messages"]]:[["mine","My earnings"],["mylinks","My links"],["traffic","My traffic"],["cre","Creatives"]];
+  const tabs=role==="admin"?[["report","Report"],["ureport","Unit report"],["units","Ad units"],["margin","Margin planner"],["quality","Quality"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","OfferBucks check"],["cre","Creatives"],["dash","Dashboard logins"],["messages","Messages"],["team","Team"],["activity","Activity"]]:role==="manager"?[["report","My partners"],["ureport","Unit report"],["units","Ad units"],["margin","Margin planner"],["quality","Quality"],["links","Offers & links"],["cre","Creatives"],["partners","Partners"],["messages","Messages"]]:[["mine","My earnings"],["mylinks","My links"],["myunits","Ad units"],["traffic","My traffic"],["cre","Creatives"]];
   if(role==="admin"||role==="manager"){const want=(new URLSearchParams(location.search).get("as")||"").toUpperCase();const pp=partners.find(x=>x.id===want);
     if(pp){AS=pp.id;const real=role;role="partner";logA("view_as_partner",pp.id);const {data:td}=await sb.rpc("partner_terms_days");ME={id:pp.id,name:pp.name,company:pp.company,terms_accepted_at:pp.terms_accepted_at||new Date().toISOString(),pay_terms_days:td};
-      tabs.splice(0,tabs.length,["mine","My earnings"],["mylinks","My links"],["traffic","My traffic"],["cre","Creatives"]);$("who").textContent=pp.name+" · "+pp.id;
+      tabs.splice(0,tabs.length,["mine","My earnings"],["mylinks","My links"],["myunits","Ad units"],["traffic","My traffic"],["cre","Creatives"]);$("who").textContent=pp.name+" · "+pp.id;
       const bar=document.createElement("div");bar.style.cssText="background:#fff4cc;border-bottom:2px solid #e0a100;padding:8px 16px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap";
       bar.innerHTML=`<b>Viewing as ${esc(pp.name)} (${esc(pp.id)})</b><span class="mut">This is exactly what the partner sees. Read only.</span><span class="sp" style="flex:1"></span><label style="display:flex;gap:6px;align-items:center">Switch partner<select id="asp">${livePartners().map(p=>`<option value="${esc(p.id)}" ${p.id===pp.id?"selected":""}>${esc(p.name)} (${esc(p.id)})</option>`).join("")}</select></label><button id="asx">Exit to ${real}</button>`;
       document.querySelector("header").after(bar);$("chpw").hidden=true;$("asp").onchange=()=>location.replace(location.pathname+"?as="+encodeURIComponent($("asp").value)+location.hash);$("asx").onclick=()=>location.replace(location.pathname+"#report")}
@@ -153,11 +156,11 @@ async function boot(){
 }
 function route(){const h=location.hash.slice(1);const ok=[...$("nav").querySelectorAll("a")].map(a=>a.dataset.v);view=ok.includes(h)?h:ok[0];
   ok.concat(["report"]).forEach(k=>{const s=$("v-"+k);if(s)s.hidden=k!==view});$("nav").querySelectorAll("a").forEach(a=>a.classList.toggle("on",a.dataset.v===view));
-  $("datebar").hidden=!(view==="report"||view==="mine"||view==="recon"||view==="adv"||view==="quality"||view==="activity"||view==="margin");load()}
+  $("datebar").hidden=!(view==="report"||view==="mine"||view==="recon"||view==="adv"||view==="quality"||view==="activity"||view==="margin"||view==="ureport"||view==="myunits");load()}
 async function loadPartners(){const r=await sb.from("partners").select("*").order("id");partners=r.data||[]}
 
 async function load(){if(!view||!$("d1").value)return;
-  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView();if(view==="mylinks")return myLinks();if(view==="dash")return dashView();if(view==="cre")return creView();if(view==="quality")return qualityView();if(view==="activity")return activityView();if(view==="traffic")return trafficView();if(view==="messages")return messagesView();if(view==="margin")return marginView()}
+  if(view==="report")return report();if(view==="adv")return advView();if(view==="links")return links();if(view==="partners")return partnersView();if(view==="recon")return recon();if(view==="mine")return mine();if(view==="team")return teamView();if(view==="mylinks")return myLinks();if(view==="dash")return dashView();if(view==="cre")return creView();if(view==="quality")return qualityView();if(view==="activity")return activityView();if(view==="traffic")return trafficView();if(view==="messages")return messagesView();if(view==="margin")return marginView();if(view==="units")return unitsView();if(view==="ureport")return unitReportView();if(view==="myunits")return myUnitsView()}
 
 /* ---------- reporting (admin, manager, partner) ---------- */
 const RS={by:"partner",then:"offer",f:{partner:"",offer:"",advertiser:"",source:"",country:""},min:{c:"",s:"",r:""},sort:"g",dir:-1};
@@ -617,6 +620,131 @@ async function trafficView(){const el=$("v-traffic");el.innerHTML=`<p class="mut
     const r=await sb.from("traffic_sources").insert(row);if(r.error){m.textContent=r.error.message;return}
     logA("traffic.submit",pid,{offer_id:row.offer_id,type:row.source_type,url:row.url,files:paths.length});trafficView()}}
 
+
+/* ===== Ad units (thank-you page units + hosted pages) ===== */
+const UNITS_JS="https://intentcalls.com/u/units.js", HOSTED="https://everydayinterests.com/";
+const LAYS=[["A","Icon grid"],["B","Search list"],["C","Big buttons"],["D","Quick question"],["E","Dark trending"],["F","Article teasers"]];
+const ICONS=["sun","car","home","cash","book","code","scale","briefcase","shield","spark","pulse"];
+const snippet=(pg,pid)=>`<div data-ic-units data-page="${pg}" data-pid="${pid}"></div>\n<script async src="${UNITS_JS}"></`+`script>`;
+const hostedUrl=(pg,pid)=>`${HOSTED}?o=${pg}&p=${pid}`;
+const copyBtn=(txt,label)=>`<button class="ghost cpy" data-c="${esc(txt)}">${label||"Copy"}</button>`;
+const wireCopy=el=>el.querySelectorAll(".cpy").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.c);const t=b.textContent;b.textContent="Copied ✓";setTimeout(()=>b.textContent=t,1400)}catch(e){prompt("Copy:",b.dataset.c)}});
+const rpm=(rev,v)=>v>0?rev/v*1000:0, per1k=(c,v)=>v>0?c/v*1000:0, epc=(rev,c)=>c>0?rev/c:0;
+const m3=v=>"$"+(+v||0).toFixed(3);
+const UOPEN=new Set();
+let USTRIKE=["free"];
+
+async function unitsView(){const el=$("v-units");el.innerHTML=`<p class="mut">Loading…</p>`;
+  const [pg,un,ad,live,sw]=await Promise.all([sb.from("ad_pages").select("*").neq("status","archived").order("id"),sb.from("ad_units").select("*").order("slot"),sb.from("unit_ads").select("*").neq("status","archived").order("id"),sb.rpc("unit_ad_live"),sb.from("settings").select("key,value").like("key","unit_%")]);
+  if(pg.error){el.innerHTML=`<p class="err">${esc(pg.error.message)}</p>`;return}
+  const L={};(live.data||[]).forEach(r=>L[r.ad_id]=r);const S={};(sw.data||[]).forEach(r=>S[r.key]=r.value?.[0]??r.value);USTRIKE=(sw.data||[]).find(r=>r.key==="unit_strike_words")?.value||["free"];
+  const adm=role==="admin";const dis=adm?"":"disabled";
+  const ofOpt=id=>offers.map(o=>`<option value="${o.id}" ${o.id===id?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("");
+  const adRow=(a,u)=>{const lv=L[a.id]||{};const st=a.status;return `<tr data-ad="${a.id}" class="sub"><td style="padding-left:20px"><input class="a-t" value="${esc(a.title)}" placeholder="Title" style="width:12em" ${dis}> <input class="a-s" value="${esc(a.subtitle||"")}" placeholder="Subtitle" style="width:13em" ${dis}></td>
+    <td style="text-align:left"><select class="a-o" style="max-width:15em" ${dis}>${ofOpt(a.offer_id)}</select></td>
+    <td style="text-align:left"><input class="a-k" value="${esc(a.kw||"")}" placeholder="feed keywords, comma separated" style="width:16em" ${dis}></td>
+    <td><select class="a-i" ${dis}>${ICONS.map(i=>`<option ${i===a.icon?"selected":""}>${i}</option>`).join("")}</select></td>
+    <td>${u.mode==="manual"?`<input class="a-w num" type="number" min="0" max="100" value="${a.weight||0}" ${dis}>%`:`<span title="Set by auto-optimize">${a.auto_share==null?"—":(+a.auto_share).toFixed(0)+"%"}</span>`}</td>
+    <td>${n(lv.viewed)}</td><td>${n(lv.clicks)}</td><td class="${lv.rpm>0?"net":""}">${m$(lv.rpm)}</td>
+    <td><select class="a-st" ${dis}>${["active","paused","auto_paused","archived"].map(s=>`<option ${s===st?"selected":""} value="${s}">${s.replace("_"," ")}</option>`).join("")}</select>${a.paused_reason&&st==="auto_paused"?`<div class="mut" style="font-size:12px;white-space:normal;max-width:16em">${esc(a.paused_reason)}</div>`:""}</td>
+    <td>${adm?`<button class="ghost a-sv">Save</button>`:""}</td></tr>`};
+  const unitRows=p=>(un.data||[]).filter(u=>u.page_id===p.id).map(u=>{const ads=(ad.data||[]).filter(a=>a.unit_id===u.id);const o=UOPEN.has(u.id);const tw=ads.filter(a=>a.status==="active").reduce((s,a)=>s+(+a.weight||0),0);
+    return `<tr data-unit="${u.id}"><td><button class="plus u-x" aria-label="Show ads">${o?"−":"+"}</button><b>Unit ${u.slot}</b> <span class="mut">· ${ads.filter(a=>a.status==="active").length} active ad${ads.length===1?"":"s"}</span></td>
+      <td colspan="9" style="text-align:left"><label style="display:inline-flex;gap:6px;align-items:center">Rotation <select class="u-m" ${dis}><option value="auto" ${u.mode==="auto"?"selected":""}>Auto-optimize</option><option value="manual" ${u.mode==="manual"?"selected":""}>Manual split</option></select></label>${u.mode==="manual"&&tw!==100?` <span class="err" style="font-size:13px">Active weights add to ${tw}%, not 100%</span>`:""}</td></tr>`+
+      (o?ads.map(a=>adRow(a,u)).join("")+(adm?`<tr class="sub"><td colspan="10" style="text-align:left;padding-left:20px"><button class="ghost u-add" data-u="${u.id}">+ Add ad to Unit ${u.slot}</button></td></tr>`:""):"")}).join("");
+  const pageCard=p=>`<div class="card" data-page="${p.id}">
+    <div class="bar" style="margin-top:0"><b style="font-size:18px">#${p.id} · ${esc(p.name)}</b><span class="mut">${p.partner_id?"Private to "+esc(p.partner_id):"Network page · any partner can run it"}</span><span class="sp"></span>${adm?`<select class="p-st"><option ${p.status==="active"?"selected":""}>active</option><option ${p.status==="paused"?"selected":""}>paused</option><option value="archived">archive</option></select>`:""}</div>
+    <div class="bar"><label>Name<input class="p-n" value="${esc(p.name)}" ${dis}></label><label>Headline<input class="p-h" value="${esc(p.headline||"")}" style="width:18em" ${dis}></label>
+      <label>Owner<select class="p-o" ${dis}><option value="">Network (all partners)</option>${livePartners().map(x=>`<option value="${esc(x.id)}" ${x.id===p.partner_id?"selected":""}>${esc(x.id)} · ${esc(x.name)}</option>`).join("")}</select></label>
+      <label>Layouts<span style="display:flex;gap:8px;flex-wrap:wrap;font-weight:400">${LAYS.map(([k,l])=>`<span style="display:inline-flex;gap:3px;align-items:center" title="${l}"><input type="checkbox" class="p-l" value="${k}" ${(p.layouts||[]).includes(k)?"checked":""} ${dis} style="min-height:0">${k}</span>`).join("")}</span></label>
+      <label>Layout rotation<select class="p-lm" ${dis}><option value="auto" ${p.layout_mode==="auto"?"selected":""}>Auto-optimize</option><option value="manual" ${p.layout_mode==="manual"?"selected":""}>Even split</option></select></label>
+      <label style="display:flex;gap:6px;align-items:center;flex-direction:row;font-weight:400"><input type="checkbox" class="p-ty" ${p.show_thanks?"checked":""} ${dis} style="min-height:0"> "You're all set" header (embedded only)</label>
+      ${adm?`<button class="p-sv">Save page</button>`:""}<span class="msg p-m"></span></div>
+    ${p.layout_mode==="auto"&&p.layout_shares?`<p class="mut" style="font-size:13px;margin:0">Layout traffic now: ${Object.entries(p.layout_shares).map(([k,v])=>`<b>${k}</b> ${(+v).toFixed(0)}%`).join(" · ")}</p>`:""}
+    <div class="paybar"><b>Option 1 · Thank-you page embed</b> (partner adds to their own page)<br><code style="white-space:pre-wrap">${esc(snippet(p.id,p.partner_id||"{partner ID}"))}</code> ${copyBtn(snippet(p.id,p.partner_id||"P000"),"Copy (P000)")}</div>
+    <div class="paybar"><b>Option 2 · Hosted page link</b> (send traffic straight to it)<br><code>${esc(hostedUrl(p.id,p.partner_id||"{partner ID}"))}&amp;s1=…</code> ${copyBtn(hostedUrl(p.id,p.partner_id||"P000"),"Copy (P000)")} <a href="${esc(hostedUrl(p.id,"P999"))}&s1=admin-preview" target="_blank" rel="noopener">Preview ↗</a></div>
+    <div class="scroll"><table style="min-width:1100px"><thead><tr><th>Unit / ad</th><th style="text-align:left">Offer</th><th style="text-align:left">Keywords</th><th>Icon</th><th>Traffic</th><th>Views 14d</th><th>Clicks 14d</th><th>Rev / 1,000 views</th><th>Status</th><th></th></tr></thead><tbody>${unitRows(p)}</tbody></table></div>
+    ${adm?`<p><button class="ghost p-addu">+ Add unit</button></p>`:""}</div>`;
+  const pages=pg.data||[];
+  el.innerHTML=`<h1>Ad units</h1><p class="mut">Topic units for thank-you pages (embed) and hosted pages on <b>everydayinterests.com</b>. Every tile clicks out through your tracking links, so clicks, revenue, scrubs and partner payouts work like any other click. Auto-optimize runs hourly: each new ad gets ${n(S.unit_learn_min||1000)} views to learn, then ${S.unit_exploit_pct||80}% of traffic goes to the best revenue per 1,000 views and the rest keeps testing. Ads under ${S.unit_pause_pct||50}% of the best after ${n(S.unit_pause_min||5000)} views auto-pause. Keywords: comma separated, spaces become +, max 5. Blocked words: <b>${esc(USTRIKE.join(", "))}</b>.</p>
+    ${adm?`<div class="bar"><button id="u-new">+ New page</button><button class="ghost" id="u-run">Run auto-optimize now</button><span id="u-msg" class="msg"></span></div>`:""}
+    ${pages.map(pageCard).join("")||`<p class="mut">No pages yet.</p>`}`;
+  wireCopy(el);
+  if(!adm)return;
+  $("u-new").onclick=async()=>{const name=prompt("Page name","Thank-you page");if(!name)return;const r=await sb.from("ad_pages").insert({name,layouts:["A"],layout_mode:"manual"}).select().single();if(r.error){$("u-msg").textContent=r.error.message;return}
+    await sb.from("ad_units").insert([1,2,3,4,5,6].map(s=>({page_id:r.data.id,slot:s,mode:"auto"})));logA("units.page_create",r.data.id,{name});unitsView()};
+  $("u-run").onclick=async()=>{$("u-msg").textContent="Running…";const r=await sb.rpc("admin_run_unit_optimizer");$("u-msg").textContent=r.error?r.error.message:"Done · "+(r.data?.auto_paused||0)+" ad(s) auto-paused";logA("units.optimize_now");setTimeout(unitsView,600)};
+  el.querySelectorAll("[data-page]").forEach(c=>{const pid=+c.dataset.page;
+    c.querySelector(".p-sv").onclick=async()=>{const lay=[...c.querySelectorAll(".p-l:checked")].map(x=>x.value);const m=c.querySelector(".p-m");if(!lay.length){m.textContent="Pick at least one layout.";return}
+      const row={name:c.querySelector(".p-n").value.trim()||"Page",headline:c.querySelector(".p-h").value.trim()||null,partner_id:c.querySelector(".p-o").value||null,layouts:lay,layout_mode:c.querySelector(".p-lm").value,show_thanks:c.querySelector(".p-ty").checked,status:c.querySelector(".p-st").value};
+      const r=await sb.from("ad_pages").update(row).eq("id",pid);m.textContent=r.error?r.error.message:"Saved ✓ (live within a minute)";m.className="msg"+(r.error?" err":"");if(!r.error){logA("units.page_save",pid,row);if(row.status==="archived")unitsView()}};
+    c.querySelector(".p-addu").onclick=async()=>{const used=(un.data||[]).filter(u=>u.page_id===pid).map(u=>u.slot);const s=[...Array(12)].map((_,i)=>i+1).find(i=>!used.includes(i));if(!s)return;await sb.from("ad_units").insert({page_id:pid,slot:s,mode:"auto"});logA("units.unit_add",pid,{slot:s});unitsView()};
+    c.querySelectorAll("tr[data-unit]").forEach(tr=>{const uid=+tr.dataset.unit;
+      tr.querySelector(".u-x").onclick=()=>{UOPEN.has(uid)?UOPEN.delete(uid):UOPEN.add(uid);unitsView()};
+      tr.querySelector(".u-m").onchange=async e=>{await sb.from("ad_units").update({mode:e.target.value}).eq("id",uid);logA("units.unit_mode",uid,{mode:e.target.value});UOPEN.add(uid);unitsView()}});
+    c.querySelectorAll(".u-add").forEach(b=>b.onclick=async()=>{const uid=+b.dataset.u;
+      const o=offers.find(x=>x.status==="active")||offers[0];const r=await sb.from("unit_ads").insert({unit_id:uid,offer_id:o.id,title:o.name,icon:"spark",weight:0});if(r.error){alert(r.error.message);return}logA("units.ad_add",uid,{offer_id:o.id});unitsView()});
+    c.querySelectorAll("tr[data-ad]").forEach(tr=>{const aid=+tr.dataset.ad;tr.querySelector(".a-sv").onclick=async()=>{
+      let kw=tr.querySelector(".a-k").value.trim();kw=kw?kw.split(",").map(x=>x.trim().replace(/\s+/g,"+")).filter(Boolean):[];
+      const bad=kw.find(k=>USTRIKE.some(w=>new RegExp("\\b"+w+"\\b","i").test(k.replace(/\+/g," "))));if(bad){alert(`"${bad.replace(/\+/g," ")}" has a blocked word (${USTRIKE.join(", ")}). Blocked words can stop the search block from showing.`);return}
+      if(kw.length>5){alert("Use 5 keywords or fewer.");return}
+      const row={title:tr.querySelector(".a-t").value.trim()||"Topic",subtitle:tr.querySelector(".a-s").value.trim()||null,offer_id:+tr.querySelector(".a-o").value,kw:kw.length?kw.join(","):null,icon:tr.querySelector(".a-i").value,status:tr.querySelector(".a-st").value};
+      const w=tr.querySelector(".a-w");if(w)row.weight=Math.max(0,Math.min(100,+w.value||0));if(row.status==="active")row.paused_reason=null;
+      const r=await sb.from("unit_ads").update(row).eq("id",aid);if(r.error){alert(r.error.message);return}logA("units.ad_save",aid,row);
+      const b=tr.querySelector(".a-sv");b.textContent="Saved ✓";setTimeout(()=>unitsView(),700)}});
+  });
+}
+
+/* Admin / manager report: per unit, expandable to ads; plus layouts and embed-vs-hosted */
+let UR=null, UF={page:"",src:"",layout:"",partner:""};const UXO=new Set();
+async function unitReportView(){const el=$("v-ureport");el.innerHTML=`<p class="mut">Loading…</p>`;
+  const {data,error}=await sb.rpc("unit_report",{p_start:$("d1").value,p_end:$("d2").value});
+  if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}UR=data||[];drawUnitReport()}
+function drawUnitReport(){const el=$("v-ureport");const rows=UR.filter(r=>(!UF.page||String(r.page_id)===UF.page)&&(!UF.src||r.src===UF.src)&&(!UF.layout||r.layout===UF.layout)&&(!UF.partner||r.partner_id===UF.partner));
+  const sum=(a,f)=>a.reduce((s,r)=>s+(+r[f]||0),0);
+  const agg=a=>({served:sum(a,"served"),viewed:sum(a,"viewed"),clicks:sum(a,"clicks"),paid:sum(a,"paid"),gross:sum(a,"gross"),payout:sum(a,"payout"),net:sum(a,"net")});
+  const by=(a,k)=>{const m=new Map();a.forEach(r=>{const key=typeof k==="function"?k(r):r[k];if(!m.has(key))m.set(key,[]);m.get(key).push(r)});return m};
+  const slots=[...by(rows,r=>r.page_id+"|"+r.slot)].map(([k,a])=>({k,page_id:a[0].page_id,page_name:a[0].page_name,slot:a[0].slot,rows:a,...agg(a)})).sort((x,y)=>x.page_id-y.page_id||x.slot-y.slot);
+  const best=Math.max(0,...slots.map(s=>rpm(s.gross,s.viewed)));
+  const cells=s=>`<td>${n(s.viewed)}</td><td class="mut">${n(s.served)}</td><td>${n(s.clicks)}</td><td>${per1k(s.clicks,s.viewed).toFixed(1)}</td><td>${m3(epc(s.gross,s.clicks))}</td><td class="pay">${m3(epc(s.payout,s.clicks))}</td><td>${m3(epc(s.net,s.clicks))}</td><td><b>${m$(rpm(s.gross,s.viewed))}</b></td><td class="pay">${m$(rpm(s.payout,s.viewed))}</td><td class="net">${m$(s.net)}</td>`;
+  const T=agg(rows);const loads=[...by(rows,r=>r.page_id)].reduce((s,[,a])=>s+Math.max(0,...[...by(a,"slot")].map(([,b])=>sum(b,"served"))),0);
+  const lays=[...by(rows,"layout")].map(([k,a])=>{const g=agg(a);const ld=Math.max(0,...[...by(a,r=>r.page_id+"|"+r.slot)].map(([,b])=>sum(b,"served")));return {k,loads:ld,...g}}).sort((a,b)=>rpm(b.gross,b.loads)-rpm(a.gross,a.loads));
+  const srcs=[...by(rows,"src")].map(([k,a])=>({k,...agg(a)}));
+  const opt=(arr,cur)=>arr.map(([v,l])=>`<option value="${esc(v)}" ${v===cur?"selected":""}>${esc(l)}</option>`).join("");
+  const pages=[...new Map(UR.map(r=>[String(r.page_id),"#"+r.page_id+" · "+r.page_name]))];
+  const parts=[...new Set(UR.map(r=>r.partner_id))].map(p=>[p,p+" · "+(partners.find(x=>x.id===p)?.name||"")]);
+  el.innerHTML=`<h1>Unit report</h1><p class="mut">Rankings use <b>viewed</b> impressions (the unit was at least half on screen). Revenue per 1,000 views = revenue ÷ views × 1,000. Revenue posts per click from the feed; today's numbers are partial until the feed's final daily number.</p>
+  <div class="figs"><div><b>${n(loads)}</b><span>Page loads</span></div><div><b>${n(T.viewed)}</b><span>Unit views</span></div><div><b>${n(T.clicks)}</b><span>Clicks</span></div><div><b>${(loads?T.clicks/loads*1000:0).toFixed(0)}</b><span>Clicks per 1,000 page loads</span></div><div><b>${m3(epc(T.gross,T.clicks))}</b><span>Earnings per click (gross)</span></div><div><b>${m$(loads?T.gross/loads*1000:0)}</b><span>Revenue per 1,000 page loads</span></div><div><b class="net">${m$(T.net)}</b><span>Our net</span></div></div>
+  <div class="filters"><label>Page<select id="uf-page"><option value="">All pages</option>${opt(pages,UF.page)}</select></label><label>Placement<select id="uf-src"><option value="">Embed + hosted</option>${opt([["embed","Thank-you embed"],["hosted","Hosted page"]],UF.src)}</select></label><label>Layout<select id="uf-layout"><option value="">All layouts</option>${opt(LAYS.map(([k,l])=>[k,k+" · "+l]),UF.layout)}</select></label><label>Partner<select id="uf-partner"><option value="">All partners</option>${opt(parts,UF.partner)}</select></label></div>
+  <div class="scroll"><table style="min-width:1050px"><thead><tr><th>Unit</th><th>Views</th><th>Served</th><th>Clicks</th><th>Clicks / 1,000 views</th><th>EPC gross</th><th>EPC partner</th><th>EPC ours</th><th>Rev / 1,000 views</th><th>Partner / 1,000</th><th>Net</th></tr></thead><tbody>
+  ${slots.map(s=>{const o=UXO.has(s.k);const r=rpm(s.gross,s.viewed);const ads=[...by(s.rows,"ad_id")].map(([id,a])=>({id,t:a[0].ad_title,off:a[0].offer_name,kw:a[0].kw,st:a[0].ad_status,...agg(a)})).sort((a,b)=>rpm(b.gross,b.viewed)-rpm(a.gross,a.viewed));
+    return `<tr><td><button class="plus ur-x" data-k="${esc(s.k)}" aria-label="Show ads">${o?"−":"+"}</button><b>Unit ${s.slot}</b> <span class="mut">#${s.page_id}</span>${r>0&&r===best?` <span class="net">★ best</span>`:""}</td>${cells(s).replace(`<td><b>${m$(r)}</b>`,`<td class="${r>0&&r===best?"net":""}"><b>${m$(r)}</b>`)}</tr>`+
+      (o?ads.map(a=>`<tr class="sub"><td>${esc(a.t)} <span class="mut">· ${esc(a.off||"")}${a.kw?" · kw "+esc(a.kw.replace(/\+/g," ")):""}${a.st!=="active"?" · "+esc(a.st.replace("_"," ")):""}</span></td>${cells(a)}</tr>`).join(""):"")}).join("")||`<tr><td colspan="11" class="mut">No unit traffic in this range yet.</td></tr>`}
+  ${slots.length?`<tr class="tot"><td>All units</td>${cells(T)}</tr>`:""}</tbody></table></div>
+  <h2>Layouts</h2><div class="scroll"><table><thead><tr><th>Layout</th><th>Page loads</th><th>Clicks</th><th>Clicks / 1,000 loads</th><th>EPC gross</th><th>Rev / 1,000 loads</th><th>Net</th></tr></thead><tbody>
+  ${lays.map((l,i)=>`<tr><td><b>${esc(l.k)}</b> · ${esc((LAYS.find(x=>x[0]===l.k)||[])[1]||"")}${i===0&&l.gross>0?` <span class="net">★ best</span>`:""}</td><td>${n(l.loads)}</td><td>${n(l.clicks)}</td><td>${per1k(l.clicks,l.loads).toFixed(1)}</td><td>${m3(epc(l.gross,l.clicks))}</td><td class="${i===0&&l.gross>0?"net":""}">${m$(rpm(l.gross,l.loads))}</td><td class="net">${m$(l.net)}</td></tr>`).join("")||`<tr><td colspan="7" class="mut">—</td></tr>`}</tbody></table></div>
+  <h2>Embed vs hosted</h2><div class="scroll"><table><thead><tr><th>Placement</th><th>Views</th><th>Clicks</th><th>Clicks / 1,000 views</th><th>EPC gross</th><th>Rev / 1,000 views</th><th>Net</th></tr></thead><tbody>
+  ${srcs.map(s=>`<tr><td>${s.k==="hosted"?"Hosted page (everydayinterests.com)":"Thank-you embed"}</td><td>${n(s.viewed)}</td><td>${n(s.clicks)}</td><td>${per1k(s.clicks,s.viewed).toFixed(1)}</td><td>${m3(epc(s.gross,s.clicks))}</td><td>${m$(rpm(s.gross,s.viewed))}</td><td class="net">${m$(s.net)}</td></tr>`).join("")||`<tr><td colspan="7" class="mut">—</td></tr>`}</tbody></table></div>`;
+  ["page","src","layout","partner"].forEach(k=>$("uf-"+k).onchange=e=>{UF[k]=e.target.value;drawUnitReport()});
+  el.querySelectorAll(".ur-x").forEach(b=>b.onclick=()=>{const k=b.dataset.k;UXO.has(k)?UXO.delete(k):UXO.add(k);drawUnitReport()});
+}
+
+/* Partner view: their embed code + hosted links + payout-only numbers */
+async function myUnitsView(){const el=$("v-myunits");el.innerHTML=`<p class="mut">Loading…</p>`;
+  const pid=ME.id;const [pg,rep]=await Promise.all([sb.rpc("my_unit_pages",{p_as:AS||null}),sb.rpc("unit_report_partner",{p_start:$("d1").value,p_end:$("d2").value,p_as:AS||null})]);
+  if(pg.error||rep.error){el.innerHTML=`<p class="err">${esc((pg.error||rep.error).message)}</p>`;return}
+  const rows=rep.data||[];const by=new Map();rows.forEach(r=>{const k=r.page_id+"|"+r.slot;if(!by.has(k))by.set(k,{page_id:r.page_id,page_name:r.page_name,slot:r.slot,viewed:0,clicks:0,earn:0});const x=by.get(k);x.viewed+=+r.viewed;x.clicks+=+r.clicks;x.earn+=+r.earnings});
+  const sl=[...by.values()].sort((a,b)=>a.page_id-b.page_id||a.slot-b.slot);const T=sl.reduce((t,s)=>({viewed:t.viewed+s.viewed,clicks:t.clicks+s.clicks,earn:t.earn+s.earn}),{viewed:0,clicks:0,earn:0});
+  el.innerHTML=`<h1>Ad units</h1><p class="mut">Two ways to earn with Intent Calls topic units. We rotate the ads and keywords and move traffic to what earns most, so there's nothing to manage. Keep the "Sponsored" label visible, don't incentivize clicks, and declare your traffic sources under <a href="#traffic">My traffic</a>.</p>
+  ${(pg.data||[]).map(p=>`<div class="card"><b style="font-size:17px">#${p.id} · ${esc(p.name)}</b>
+    <div class="paybar"><b>Option 1 · Your thank-you page.</b> Paste this where the units should show. Add <code>data-s1="…"</code> for your own sub ID.<br><code style="white-space:pre-wrap">${esc(snippet(p.id,pid))}</code> ${copyBtn(snippet(p.id,pid))}</div>
+    <div class="paybar"><b>Option 2 · Hosted page.</b> Send traffic straight to this link. Add <code>&amp;s1=…</code> through <code>s5</code> for your sub IDs.<br><code>${esc(hostedUrl(p.id,pid))}</code> ${copyBtn(hostedUrl(p.id,pid))} <a href="${esc(hostedUrl(p.id,pid))}&s1=preview" target="_blank" rel="noopener">Preview ↗</a></div></div>`).join("")||`<p class="mut">No ad unit pages are available to your account yet.</p>`}
+  <h2>Your unit earnings</h2>
+  <div class="figs"><div><b>${n(T.viewed)}</b><span>Unit views</span></div><div><b>${n(T.clicks)}</b><span>Clicks</span></div><div><b>${per1k(T.clicks,T.viewed).toFixed(1)}</b><span>Clicks per 1,000 views</span></div><div><b>${m3(epc(T.earn,T.clicks))}</b><span>Earnings per click</span></div><div><b class="net">${m$(rpm(T.earn,T.viewed))}</b><span>Earnings per 1,000 views</span></div><div><b class="net">${m$(T.earn)}</b><span>Earnings</span></div></div>
+  <div class="scroll"><table><thead><tr><th>Unit</th><th>Views</th><th>Clicks</th><th>Clicks / 1,000 views</th><th>Earnings per click</th><th>Earnings / 1,000 views</th><th>Earnings</th></tr></thead><tbody>
+  ${sl.map(s=>`<tr><td><b>Unit ${s.slot}</b> <span class="mut">· #${s.page_id} ${esc(s.page_name)}</span></td><td>${n(s.viewed)}</td><td>${n(s.clicks)}</td><td>${per1k(s.clicks,s.viewed).toFixed(1)}</td><td>${m3(epc(s.earn,s.clicks))}</td><td>${m$(rpm(s.earn,s.viewed))}</td><td class="net">${m$(s.earn)}</td></tr>`).join("")||`<tr><td colspan="7" class="mut">No unit traffic in this range yet.</td></tr>`}</tbody></table></div>
+  <p class="mut" style="font-size:13px">Earnings are your share after Intent Calls' fee and any invalid-traffic adjustments. Figures are estimates until the advertiser's final daily number.</p>`;
+  wireCopy(el)}
 
 new MutationObserver(()=>document.querySelectorAll(".net").forEach(e=>e.classList.toggle("neg",/-/.test(e.textContent)))).observe(document.querySelector("main"),{childList:true,subtree:true});
 sb.auth.onAuthStateChange((ev)=>{if(ev==="SIGNED_OUT"&&!$("app").hidden)location.reload()});

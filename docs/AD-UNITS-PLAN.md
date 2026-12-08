@@ -191,6 +191,10 @@ New RPCs: `unit_report(p_start, p_end, p_page)`, `unit_report_partner(...)` (pay
 
 ---
 
+## 5b. Revenue granularity (confirmed with the feed, Dec 8)
+
+The feed's final revenue is reported per **channel only**. Per-click revenue comes from the real-time **postbacks** (estimated revenue by `click_id`), which Intent Calls already stores in `events` and trues up to the final daily channel number. Unit and ad revenue = postback revenue on the clicks tagged to that unit/ad. If exact per-placement finals are ever needed, the feed can open separate channels (e.g. one for embed, one for hosted).
+
 ## 6. To confirm before building
 
 - **OfferBucks sub-ID reporting:** does the feed report revenue back by `s1`–`s4`? If it only reports by offer or channel, unit revenue is split by click share and labeled "estimated" in the report.
