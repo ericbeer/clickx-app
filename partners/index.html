@@ -642,7 +642,7 @@ async function unitsView(){const el=$("v-units");el.innerHTML=`<p class="mut">Lo
   const ofOpt=id=>offers.map(o=>`<option value="${o.id}" ${o.id===id?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("");
   const adRow=(a,u)=>{const lv=L[a.id]||{};const st=a.status;return `<tr data-ad="${a.id}" class="sub"><td style="padding-left:20px"><input class="a-t" value="${esc(a.title)}" placeholder="Title" style="width:12em" ${dis}> <input class="a-s" value="${esc(a.subtitle||"")}" placeholder="Subtitle" style="width:13em" ${dis}></td>
     <td style="text-align:left"><select class="a-o" style="max-width:15em" ${dis}>${ofOpt(a.offer_id)}</select></td>
-    <td style="text-align:left"><input class="a-k" value="${esc(a.kw||"")}" placeholder="feed keywords, comma separated" style="width:16em" ${dis}></td>
+    <td style="text-align:left"><input class="a-k" value="${esc(a.kw||"")}" placeholder="blank = offer default keywords" style="width:16em" ${dis}></td>
     <td><select class="a-i" ${dis}>${ICONS.map(i=>`<option ${i===a.icon?"selected":""}>${i}</option>`).join("")}</select></td>
     <td>${u.mode==="manual"?`<input class="a-w num" type="number" min="0" max="100" value="${a.weight||0}" ${dis}>%`:`<span title="Set by auto-optimize">${a.auto_share==null?"—":(+a.auto_share).toFixed(0)+"%"}</span>`}</td>
     <td>${n(lv.viewed)}</td><td>${n(lv.clicks)}</td><td class="${lv.rpm>0?"net":""}">${m$(lv.rpm)}</td>
