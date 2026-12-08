@@ -82,6 +82,21 @@ All thresholds (1,000 / 80-20 / 50% / 5,000) are settings in the admin, not hard
 
 ---
 
+## 3b. Keywords per ad (feed `kw=`)
+
+The feed builds its search block from `kw=` on the campaign URL: a comma list, with spaces written as `+`. Leaving it out falls back to the feed's default keywords.
+
+- **Every ad in a unit carries its own keywords.** The Roof tile sends `kw=roof+replacement+cost,metal+roof+prices,...`, so what the visitor tapped matches the search block they land on.
+- **Same topic, different keywords = a separate ad.** Rotation and auto-optimize then test keyword sets against each other, and the report shows revenue per thousand per keyword set.
+- **Guardrails, built into the save button:**
+  - formats spaces and commas automatically (Offers & links already does this)
+  - blocks the word "free" and other strike words (list editable in settings)
+  - caps each set at 5 keywords
+  - never touches `utm_source`, `channelid` or `adcreative`
+- **Dead keyword alert:** some keyword sets suppress the search block. If a keyword set gets clicks but its feed paid clicks stay near zero after 200 clicks, it's flagged in Quality and auto-paused. The exact link is saved so it can be sent to the feed.
+
+---
+
 ## 4. Data (new Supabase tables)
 
 ```sql
@@ -114,6 +129,7 @@ create table unit_ads (
   subtitle text,                    -- "Compare options & costs"
   icon text,                        -- roof | car | book | pulse | spark | shield | custom url
   color text,
+  kw text,                          -- feed keywords sent as &kw= (comma list, spaces as +)
   weight int default 0,             -- manual split %
   auto_share numeric,               -- set by optimizer
   status text default 'active',     -- active | paused | auto_paused | archived
