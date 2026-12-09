@@ -62,7 +62,7 @@
       return "<a class=t" + a + '><span class=ic style="background:' + t[0] + ";color:" + t[1] + '">' + svg(u.icon, 22) + "</span><span class=tt>" + esc(u.title) + "</span>" + sub + "</a>";
     }).join("");
   }
-  function render(el, d) {
+  function render(el, d, preview) {
     var L = d.layout, head = esc(d.headline);
     var ty = d.thanks ? '<div class=ty><span class=ck>' + svg("check", 20, 3) + "</span><span><b>You're all set!</b>Thanks — we got your info.</span></div>" : "";
     var g = '<div class=g>' + tiles(L, d) + "</div>", top;
@@ -74,8 +74,11 @@
     else top = ty + "<div class=lbl>Sponsored · Trending today</div><h2>" + head + '</h2><div class=st style="font-size:14px">Tap a topic to explore options.</div>' + g;
     var root = el.shadowRoot || el.attachShadow({ mode: "open" });
     root.innerHTML = "<style>" + CSS + "</style><div class='w " + L + "' role=region aria-label='Sponsored links'>" + top + "<div class=ft>Ads · Sponsored links</div></div>";
+    if (preview) { root.querySelectorAll("a").forEach(function (a) { a.removeAttribute("href"); a.style.cursor = "inherit"; }); return; }
     track(root, d.imp);
   }
+  /* Admin preview: draws a layout from draft data. No tracking, no live links. */
+  window.ICUnits = { preview: function (el, d) { render(el, d, true); } };
   function track(root, imp) {
     var seen = {}, queue = [], timer = null;
     var flush = function () { timer = null; if (!queue.length) return; var body = JSON.stringify({ imp: imp, units: queue.splice(0) });
