@@ -20,6 +20,7 @@ header .wrap{flex-wrap:nowrap}
 .tops button svg{width:17px;height:17px;flex:none}
 .tops button:hover,.tops button.open{color:var(--ink)}.tops button.on{color:var(--ink);border-color:var(--red)}
 .tops .car{font-size:10px;opacity:.6}
+.bdg{background:var(--red);color:#fff;font:700 11px Inter,sans-serif;border-radius:10px;padding:1px 7px;margin-left:4px}
 .crumb{font-size:13px;color:var(--mut);padding-top:14px}.crumb b{color:var(--ink);font-weight:600}
 .acct{position:relative;flex:none}
 .acctb{display:flex;gap:8px;align-items:center;background:var(--bg);color:var(--ink);border:1.5px solid var(--ln);border-radius:20px;padding:4px 12px 4px 4px;min-height:0}
@@ -86,6 +87,14 @@ th.s{cursor:pointer}th.s:hover{color:var(--ink)}th.on{color:var(--ink)}
 .ipop .it{display:block;margin-bottom:4px;font-size:15px;font-weight:700}.ipop ul{margin:6px 0 0;padding-left:18px}
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:10px;margin:12px 0}
 .how div{border:1px solid var(--ln);border-top:3px solid var(--red);padding:10px 12px}.how div>b{display:block;font-size:15px}.how span{font-size:13.5px;color:var(--mut)}
+.pstrip{display:grid;grid-auto-flow:column;grid-auto-columns:200px;gap:14px;overflow-x:auto;padding:4px 2px 10px;scroll-snap-type:x proximity}
+.pcard{scroll-snap-align:start;cursor:zoom-in;background:none;border:0;padding:0;min-height:0;text-align:left;color:var(--ink);font:600 13px Inter,sans-serif}
+.pcard .lbl2{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.pcard .lbl2 span{color:var(--mut);font-weight:500;font-size:12px}
+.pcard .ph{width:200px;height:360px;overflow:hidden;border-radius:12px;border:1px solid var(--ln);background:#fff;box-shadow:0 2px 8px rgb(0 0 0/.08);position:relative}
+.pcard .ph .pvs{width:390px;transform:scale(.5128);transform-origin:0 0;padding:16px 12px;color:#111;pointer-events:none}
+.pcard:hover .ph{outline:2px solid var(--red)}.pcard.off .ph{opacity:.45}.pcard.on .ph{outline:3px solid var(--ink)}
+.ue-pv .pstrip{grid-auto-columns:156px}.ue-pv .pcard .ph{width:156px;height:280px}.ue-pv .pcard .ph .pvs{transform:scale(.4)}
+.pcard.off .lbl2::after{content:"off";font:700 10px Inter,sans-serif;color:var(--mut);border:1px solid var(--ln);border-radius:8px;padding:0 6px}
 .pv{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:12px 0}
 .pvh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
 .pvl{display:inline-flex;border:1.5px solid var(--ink)}.pvl button{border:0;background:var(--bg);color:var(--ink);min-height:30px;padding:3px 10px;font-size:13px}.pvl button.on{background:var(--ink);color:var(--bg)}.pvl button.off{color:var(--mut);text-decoration:line-through}
@@ -203,6 +212,7 @@ async function boot(){
     else{const s=document.createElement("select");s.id="asp";s.style.cssText="margin-left:8px;max-width:14em";s.title="See the portal exactly as a partner sees it";s.innerHTML=`<option value="">View as partner…</option>`+livePartners().map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.id)})</option>`).join("");
       $("who").after(s);s.onchange=()=>{if(s.value)location.assign(location.pathname+"?as="+encodeURIComponent(s.value)+"#mine")}}}
   buildNav(AS?"partner":role,tabs);
+  if(!AS&&(role==="admin"||role==="manager"))sb.from("unit_drafts").select("id",{count:"exact",head:true}).eq("status","submitted").then(r=>{if(r.count)setBadge("units",r.count)},()=>{});
   addEventListener("hashchange",route);setRange(7);route();
 }
 /* ---------- menu: sections like Everflow (Reporting · Offers · Partners · Advertisers · Settings) ---------- */
@@ -212,7 +222,8 @@ const DESC={report:"Clicks, revenue, EPC and payouts by partner, offer, advertis
 const SECS={admin:[["rep","Reporting","Analyze",["report","ureport","quality","margin"]],["off","Offers","Manage",["links","units","cre"]],["par","Partners","Manage",["partners","messages"]],["adv","Advertisers","Manage",["adv","recon","dash"]],["set","Settings","More",["team","activity"]]],
   manager:[["rep","Reporting","Analyze",["report","ureport","quality","margin"]],["off","Offers","Manage",["links","units","cre"]],["par","Partners","Manage",["partners","messages"]]],
   partner:[["rep","Reporting","Analyze",["mine"]],["off","Offers","Manage",["mylinks","myunits","cre"]],["acc","My account","Account",["traffic"]]]};
-let NAV=[],NAVKEYS=[],LBL={},MSEC=null;
+let NAV=[],NAVKEYS=[],LBL={},MSEC=null;const BADGE={};
+function setBadge(k,n){BADGE[k]=n;$("nav").querySelectorAll("button").forEach(b=>{const s=NAV[+b.dataset.s];const t=s.items.reduce((a,x)=>a+(BADGE[x]||0),0);let e=b.querySelector(".bdg");if(!t){e&&e.remove();return}if(!e){e=document.createElement("span");e.className="bdg";b.appendChild(e)}e.textContent=t});if(!$("mega").hidden)drawMega(MSEC)}
 function buildNav(r,tabs){tabs.forEach(([k,l])=>LBL[k]=l);
   NAV=(SECS[r]||[]).map(([ic,label,grp,keys])=>({ic,label,grp,items:keys.filter(k=>LBL[k])})).filter(s=>s.items.length);
   NAVKEYS=NAV.flatMap(s=>s.items);
@@ -221,8 +232,8 @@ function buildNav(r,tabs){tabs.forEach(([k,l])=>LBL[k]=l);
   const nm=$("who").textContent.split(" · ")[0]||"";$("acctN").textContent=nm.length>22?nm.slice(0,21)+"…":nm;$("acctI").textContent=(nm.replace(/@.*/,"").match(/[A-Za-z0-9]/g)||["I","C"]).slice(0,2).join("").toUpperCase()}
 function secOf(k){return NAV.findIndex(s=>s.items.includes(k))}
 function drawMega(i){MSEC=i;let last="";
-  $("megal").innerHTML=NAV.map((s,j)=>{const h=s.grp!==last?`<h6>${esc(s.grp)}</h6>`:"";last=s.grp;return h+`<button data-s="${j}" class="${j===i?"sel":""}">${svg(s.ic)}${esc(s.label)}<span class="ct">${s.items.length}</span></button>`}).join("");
-  const s=NAV[i];$("megar").innerHTML=`<h3>${svg(s.ic)}${esc(s.label)}</h3>`+s.items.map(k=>`<a href="#${k}" class="${k===view?"on":""}"><b>${esc(LBL[k])}</b><span>${esc(DESC[k]||"")}</span></a>`).join("");
+  $("megal").innerHTML=NAV.map((s,j)=>{const h=s.grp!==last?`<h6>${esc(s.grp)}</h6>`:"";last=s.grp;return h+`<button data-s="${j}" class="${j===i?"sel":""}">${svg(s.ic)}${esc(s.label)}<span class="ct">${s.items.reduce((a,x)=>a+(BADGE[x]||0),0)?`<span class="bdg">${s.items.reduce((a,x)=>a+(BADGE[x]||0),0)}</span>`:s.items.length}</span></button>`}).join("");
+  const s=NAV[i];$("megar").innerHTML=`<h3>${svg(s.ic)}${esc(s.label)}</h3>`+s.items.map(k=>`<a href="#${k}" class="${k===view?"on":""}"><b>${esc(LBL[k])}${BADGE[k]?` <span class="bdg">${BADGE[k]} to approve</span>`:""}</b><span>${esc(DESC[k]||"")}</span></a>`).join("");
   $("megal").querySelectorAll("button").forEach(b=>{const go=()=>drawMega(+b.dataset.s);b.onmouseenter=()=>{if(matchMedia("(hover:hover)").matches)go()};b.onclick=go;b.onfocus=go});
   $("megar").querySelectorAll("a").forEach(a=>a.onclick=closeMega);
   $("nav").querySelectorAll("button").forEach(b=>b.classList.toggle("open",+b.dataset.s===i))}
@@ -396,6 +407,7 @@ async function partnersView(){await loadPartners();const el=$("v-partners");
       <label>Pay by<select class="e-pb"><option value="revshare" ${p.pay_model!=="cpc"?"selected":""}>Revenue share</option><option value="cpc" ${p.pay_model==="cpc"?"selected":""}>CPC (per click)</option></select></label>
       <label class="e-cpcw" ${p.pay_model==="cpc"?"":"hidden"}>CPC $ per click<input class="e-cpc num" type="number" min="0" max="9" step="0.005" value="${p.cpc_rate??""}" placeholder="0.03"><span class="mut" style="font-weight:400">paid on every credited click</span></label>
       <label class="e-rsw" ${p.pay_model==="cpc"?"hidden":""}>Partner payout %<input class="e-m num" type="number" min="0" max="100" value="${p.margin_pct==null?"":100-p.margin_pct}" placeholder="${100-DEFM}"><span class="mut e-keep" style="font-weight:400">we keep ${mOf(p)}%</span></label>
+      ${role==="admin"?`<label style="display:flex;gap:6px;align-items:center;flex-direction:row"><input type="checkbox" class="e-cu" ${p.can_manage_units?"checked":""} style="min-height:0"> Can edit own ad units ${ib("canunits")}</label>`:""}
       <label>Scrub % (whole account)<input class="e-sc num" type="number" min="0" max="100" step="0.5" value="${p.scrub_pct??""}" placeholder="0"></label>
       ${role==="admin"?`<label>Account manager${amSel('class="e-a"',p.account_manager)}</label>`:""}
       <label>Payout method<input class="e-pm" value="${esc(p.payout_method||"")}" placeholder="ACH, wire, PayPal"></label>
@@ -425,7 +437,7 @@ async function partnersView(){await loadPartners();const el=$("v-partners");
     await partnersView();$("pmsg").textContent=msg};
   el.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{const k="p"+b.dataset.pp;open.has(k)?open.delete(k):open.add(k);partnersView()});
   el.querySelectorAll(".card[data-pe]").forEach(c=>{const id=c.dataset.pe,msg=c.querySelector(".msg"),q=k=>c.querySelector(k);
-    q(".e-save").onclick=async()=>{const u={name:q(".e-n").value.trim(),company:q(".e-c").value.trim()||null,email:q(".e-e").value.trim().toLowerCase()||null,pay_model:q(".e-pb").value,cpc_rate:q(".e-cpc").value===""?null:Math.max(0,+q(".e-cpc").value),margin_pct:marginFrom(q(".e-m").value),scrub_pct:q(".e-sc").value===""?null:Math.min(100,Math.max(0,+q(".e-sc").value)),payout_method:q(".e-pm").value.trim()||null,notes:q(".e-no").value.trim()||null};if(q(".e-a"))u.account_manager=q(".e-a").value||null;
+    q(".e-save").onclick=async()=>{const u={name:q(".e-n").value.trim(),company:q(".e-c").value.trim()||null,email:q(".e-e").value.trim().toLowerCase()||null,pay_model:q(".e-pb").value,cpc_rate:q(".e-cpc").value===""?null:Math.max(0,+q(".e-cpc").value),margin_pct:marginFrom(q(".e-m").value),scrub_pct:q(".e-sc").value===""?null:Math.min(100,Math.max(0,+q(".e-sc").value)),payout_method:q(".e-pm").value.trim()||null,notes:q(".e-no").value.trim()||null};if(q(".e-a"))u.account_manager=q(".e-a").value||null;if(q(".e-cu"))u.can_manage_units=q(".e-cu").checked;
       if(u.pay_model==="cpc"&&!(u.cpc_rate>0)){msg.textContent="Enter the CPC $ per click (e.g. 0.03).";return}
       msg.textContent="Saving…";const r=await sb.from("partners").update(u).eq("id",id);if(r.error){msg.textContent=r.error.message;return}
       const want=[...c.querySelectorAll(".e-sr")].map(x=>{const sp=x.querySelector(".e-sp").value,pm=x.querySelector(".e-opm").value,cr=x.querySelector(".e-ocr").value;const oid=+x.querySelector(".e-so").value,prev=SCRUB.find(o=>o.partner_id===id&&o.offer_id===oid);return {partner_id:id,offer_id:oid,scrub_pct:sp===""?null:Math.min(100,Math.max(0,+sp)),pay_model:pm||null,cpc_rate:pm==="cpc"&&cr!==""?Math.max(0,+cr):null,margin_pct:pm==="cpc"?null:(prev?.margin_pct??null)}}).filter(w=>w.scrub_pct!=null||w.pay_model||w.margin_pct!=null);
@@ -717,11 +729,12 @@ const UOPEN=new Set();
 /* ---- little "i" help boxes ---- */
 const HELP={
  how:["How ad units work","<ul><li><b>Page</b> = one box of ad tiles. Make one page and use it many places.</li><li><b>Units 1–6</b> = the tiles on the page. Each unit rotates one or more <b>ads</b>.</li><li><b>Ad</b> = the words + icon on a tile, pointing to one offer.</li><li>A visitor taps a tile → it goes through our tracking link → the offer pays us → the partner gets their payout %.</li></ul>"],
+ canunits:["Can edit own ad units","When on, this partner can build and change their own ad-unit pages (message on top, layouts, categories, rotation). Every change is a request: it only goes live after an admin approves it under Offers › Ad units."],
  newpage:["+ New page","Makes a new box of ad tiles with Units 1–6 ready to fill. Give it a name you'll recognize (e.g. \"Solar thank-you page\"). Then open each unit, add ads, and turn on the layouts you want."],
  optimize:["Run auto-optimize now","Auto-optimize already runs <b>every hour</b> on its own. This button just runs it right now.<ul><li>Sends most traffic to the ads making the most money per 1,000 views.</li><li>Keeps testing the rest.</li><li>Pauses ads that keep losing (you'll see \"auto paused\" and why).</li></ul>Only affects units set to <b>Auto-optimize</b>."],
  opt1:["Option 1 · Thank-you page embed","For partners who <b>have their own website</b>.<ul><li>They paste this code on their thank-you page (the page people see after filling out a form).</li><li>Our tiles appear right on their page.</li><li>Replace {partner ID} with their ID (e.g. P001) so they get credit. The Copy button fills in P000 — change it to the real partner.</li></ul>"],
  opt2:["Option 2 · Hosted page link","For partners <b>without a website</b> (or who just want a link).<ul><li>It's a full page we host on everydayinterests.com with these tiles on it.</li><li>The partner sends traffic straight to this link (ads, email, social).</li><li>Change P000 to their partner ID. The s1 value is optional — their own tag for tracking a campaign.</li></ul>Both options earn the same way and show in the Unit report."],
- preview:["Preview","Shows what visitors will see. Pick a layout A–F on top. Crossed-out letters aren't turned on for this page yet (preview only). Click the preview to open it big, and switch Desktop / Phone."],
+ preview:["Preview","All 6 layouts side by side, the way visitors will see them on a phone. Faded ones aren't turned on for this page yet (preview only). Click any one to open it big and switch Desktop / Phone."],
  name:["Name","Only you see this. It's how you find the page in the admin and reports."],
  headline:["Headline","The big title above the tiles (layouts A and C). Example: \"Explore today's top picks\"."],
  owner:["Owner","<b>Network</b> = any partner can use this page.<br><b>A partner</b> = private page just for them; their ID is filled in for them."],
@@ -733,6 +746,7 @@ const HELP={
  icon:["Icon","The small picture on the tile (used in layouts A and F)."],
  traffic:["Traffic","How much of this unit's views this ad gets. Manual split = you type the %. Auto = shown here, set by the optimizer."],
  status:["Status","<b>active</b> showing · <b>paused</b> you stopped it · <b>auto paused</b> the optimizer stopped it for losing · <b>archived</b> hidden for good."],
+ approve:["Partner requests","Partners with editing turned on can change their own pages, but nothing goes live until you approve.<ul><li><b>Approve &amp; go live</b>: applies their changes to the live page right away.</li><li><b>Send back</b>: they see your note and can fix it and resend.</li></ul>Turn editing on or off per partner in Partners → edit → \"Can edit own ad units\"."],
  rpm:["Rev / 1,000 views","How much money this ad makes for every 1,000 times it's seen. Higher is better. This is what auto-optimize ranks by."]};
 const ib=k=>`<button type="button" class="info" data-i="${k}" aria-label="What is this?">i</button>`;
 document.addEventListener("click",e=>{const b=e.target.closest(".info");document.querySelectorAll(".ipop").forEach(x=>x.remove());if(!b)return;e.preventDefault();e.stopPropagation();const h=HELP[b.dataset.i];if(!h)return;
@@ -748,19 +762,27 @@ function pvData(c,lay){const pid=+c.dataset.page,D=PVDATA;const p=D.pages.find(x
     return {unit:u.slot,title:f(".a-t",pick.title)||"Topic",subtitle:f(".a-s",pick.subtitle||""),icon:f(".a-i",pick.icon||"spark"),href:"#"}}).filter(Boolean);
   return {layout:lay,headline:v(".p-h",p.headline||"")||"Explore today's top picks",thanks:c.querySelector(".p-ty")?.checked??p.show_thanks,units}}
 function pvLays(c){return [...c.querySelectorAll(".p-l:checked")].map(x=>x.value)}
-function drawPv(c){const pid=+c.dataset.page,on=pvLays(c);if(!PVL[pid]||!LAYS.some(l=>l[0]===PVL[pid]))PVL[pid]=on[0]||"A";const lay=PVL[pid];const box=c.querySelector(".pv");if(!box)return;
-  box.querySelector(".pvl").innerHTML=LAYS.map(([k,l])=>`<button type="button" data-l="${k}" title="${esc(l)}${on.includes(k)?"":" (not turned on for this page)"}" class="${k===lay?"on":""} ${on.includes(k)?"":"off"}">${k}</button>`).join("");
-  box.querySelector(".pvn").textContent=(LAYS.find(l=>l[0]===lay)||[])[1]+(on.includes(lay)?"":" · preview only, not live on this page");
-  box.querySelectorAll(".pvl button").forEach(b=>b.onclick=()=>{PVL[pid]=b.dataset.l;drawPv(c)});
-  const d=pvData(c,lay),t=box.querySelector(".pvs");if(!d.units.length){t.innerHTML=`<p class="mut" style="margin:0">Add an active ad to a unit to see the preview.</p>`;return}
-  if(window.ICUnits)ICUnits.preview(t,d);else t.textContent="Preview script didn't load."}
-function pvModal(c){const pid=+c.dataset.page;let ph=false;const m=document.createElement("div");m.className="pvm";m.innerHTML=`<div class="pvc" role="dialog" aria-label="Ad unit preview"><div class="pvt"><b>#${pid} preview</b><span class="pvl"></span><span class="mut pvn" style="font-size:13px"></span><span class="sp" style="flex:1"></span><span class="seg"><button type="button" class="on" data-w="0">Desktop</button><button type="button" data-w="1">Phone</button></span><button type="button" class="ghost pvx" aria-label="Close">✕</button></div><div class="pvb"><div class="pvf"><div class="pvs"></div></div></div></div>`;
-  document.body.appendChild(m);const draw=()=>{const on=pvLays(c),lay=PVL[pid];m.querySelector(".pvl").innerHTML=LAYS.map(([k])=>`<button type="button" data-l="${k}" class="${k===lay?"on":""} ${on.includes(k)?"":"off"}">${k}</button>`).join("");
-    m.querySelector(".pvn").textContent=(LAYS.find(l=>l[0]===lay)||[])[1];m.querySelectorAll(".pvl button").forEach(b=>b.onclick=()=>{PVL[pid]=b.dataset.l;draw();drawPv(c)});
-    m.querySelector(".pvf").classList.toggle("ph",ph);const d=pvData(c,lay);if(window.ICUnits&&d.units.length)ICUnits.preview(m.querySelector(".pvs"),d)};
+function drawPv(c){const pid=+c.dataset.page,on=pvLays(c);const box=c.querySelector(".pv");if(!box)return;
+  pvStrip(box.querySelector(".pstrip"),on,lay=>pvData(c,lay),lay=>{PVL[pid]=lay;pvModal(c)},null)}
+function pvStrip(host,on,get,onOpen,cur){host.innerHTML=LAYS.map(([k,l])=>`<button type="button" class="pcard ${on.includes(k)?"":"off"} ${k===cur?"on":""}" data-l="${k}" title="Open ${k} · ${esc(l)} big"><div class="lbl2">${k} · ${esc(l)}</div><div class="ph"><div class="pvs"></div></div></button>`).join("");
+  host.querySelectorAll(".pcard").forEach(b=>{const d=get(b.dataset.l),t=b.querySelector(".pvs");if(window.ICUnits&&d.units.length)ICUnits.preview(t,d);else t.innerHTML=`<p style="font:14px Inter,sans-serif;color:#666">Add an active ad to see it.</p>`;b.onclick=()=>onOpen(b.dataset.l)})}
+/* Generic big preview: get(lay) returns the draw data; lays() lists turned-on layouts */
+function pvOpen(title,lay,lays,get,onLay){let ph=false;const m=document.createElement("div");m.className="pvm";m.innerHTML=`<div class="pvc" role="dialog" aria-label="Ad unit preview"><div class="pvt"><b>${esc(title)}</b><span class="pvl"></span><span class="mut pvn" style="font-size:13px"></span><span class="sp" style="flex:1"></span><span class="seg"><button type="button" class="on" data-w="0">Desktop</button><button type="button" data-w="1">Phone</button></span><button type="button" class="ghost pvx" aria-label="Close">✕</button></div><div class="pvb"><div class="pvf"><div class="pvs"></div></div></div></div>`;
+  document.body.appendChild(m);const draw=()=>{const on=lays();m.querySelector(".pvl").innerHTML=LAYS.map(([k])=>`<button type="button" data-l="${k}" class="${k===lay?"on":""} ${on.includes(k)?"":"off"}">${k}</button>`).join("");
+    m.querySelector(".pvn").textContent=(LAYS.find(l=>l[0]===lay)||[])[1];m.querySelectorAll(".pvl button").forEach(b=>b.onclick=()=>{lay=b.dataset.l;onLay&&onLay(lay);draw()});
+    m.querySelector(".pvf").classList.toggle("ph",ph);const d=get(lay),t=m.querySelector(".pvs");if(window.ICUnits&&d.units.length)ICUnits.preview(t,d);else t.textContent="No active ads to show yet."};
   m.querySelectorAll("[data-w]").forEach(b=>b.onclick=()=>{ph=b.dataset.w==="1";m.querySelectorAll("[data-w]").forEach(x=>x.classList.toggle("on",x===b));draw()});
   const close=()=>{m.remove();removeEventListener("keydown",k)},k=e=>{if(e.key==="Escape")close()};addEventListener("keydown",k);
   m.onclick=e=>{if(e.target===m)close()};m.querySelector(".pvx").onclick=close;draw()}
+function pvModal(c){const pid=+c.dataset.page;pvOpen(`#${pid} preview`,PVL[pid]||"A",()=>pvLays(c),lay=>pvData(c,lay),lay=>{PVL[pid]=lay;drawPv(c)})}
+/* Draw data from a page model {headline,show_thanks,units:[{slot,ads:[...]}]} — used by partner editor, partner view and approvals */
+function modelData(pm,lay){return {layout:lay,headline:pm.headline||"Explore today's top picks",thanks:!!pm.show_thanks,
+  units:(pm.units||[]).slice().sort((a,b)=>a.slot-b.slot).map(u=>{const act=(u.ads||[]).filter(a=>a.status==="active");const a=(u._pick!=null&&u.ads[u._pick])||act.slice().sort((x,y)=>u.mode==="manual"?(+y.weight||0)-(+x.weight||0):(+y.auto_share||0)-(+x.auto_share||0))[0];
+    return a?{unit:u.slot,title:a.title||"Topic",subtitle:a.subtitle||"",icon:a.icon||"spark",href:"#"}:null}).filter(Boolean)}}
+/* Small inline preview with layout buttons; click opens big one */
+function miniPv(box,title,pm,st){const on=pm.layouts||[];
+  box.innerHTML=`<div class="pvh"><b>Preview · all 6 layouts</b>${ib("preview")}<span class="mut" style="margin-left:auto">click one to open it big</span></div><div class="pstrip"></div>`;
+  pvStrip(box.querySelector(".pstrip"),on,lay=>modelData(pm,lay),lay=>{st.lay=lay;pvOpen(title,lay,()=>pm.layouts||[],l=>modelData(pm,l),l=>st.lay=l)},null)}
 let USTRIKE=["free"];
 
 async function unitsView(){const el=$("v-units");el.innerHTML=`<p class="mut">Loading…</p>`;
@@ -790,7 +812,7 @@ async function unitsView(){const el=$("v-units");el.innerHTML=`<p class="mut">Lo
       <label style="display:flex;gap:6px;align-items:center;flex-direction:row;font-weight:400"><input type="checkbox" class="p-ty" ${p.show_thanks?"checked":""} ${dis} style="min-height:0"> "You're all set" header (embedded only) ${ib("thanks")}</label>
       ${adm?`<button class="p-sv">Save page</button>`:""}<span class="msg p-m"></span></div>
     ${p.layout_mode==="auto"&&p.layout_shares?`<p class="mut" style="font-size:13px;margin:0">Layout traffic now: ${Object.entries(p.layout_shares).map(([k,v])=>`<b>${k}</b> ${(+v).toFixed(0)}%`).join(" · ")}</p>`:""}
-    <div class="pv"><div class="pvh"><b>Preview</b>${ib("preview")}<span class="pvl"></span><span class="mut pvn"></span><span class="mut" style="margin-left:auto">Updates as you type · click an ad row to preview that ad</span></div><div class="pvbox" title="Open full preview"><div class="pvs"></div></div></div>
+    <div class="pv"><div class="pvh"><b>Preview · all 6 layouts</b>${ib("preview")}<span class="mut" style="margin-left:auto">Updates as you type · click an ad row to show that ad · click a layout to open it big</span></div><div class="pstrip"></div></div>
     <div class="paybar"><b>Option 1 · Thank-you page embed</b> ${ib("opt1")} <span class="mut">partner has a website: paste this on their thank-you page</span><br><code style="white-space:pre-wrap">${esc(snippet(p.id,p.partner_id||"{partner ID}"))}</code> ${copyBtn(snippet(p.id,p.partner_id||"P000"),"Copy (P000)")}</div>
     <div class="paybar"><b>Option 2 · Hosted page link</b> ${ib("opt2")} <span class="mut">no website needed: send traffic straight to this link</span><br><code>${esc(hostedUrl(p.id,p.partner_id||"{partner ID}"))}&amp;s1=…</code> ${copyBtn(hostedUrl(p.id,p.partner_id||"P000"),"Copy (P000)")} <a href="${esc(hostedUrl(p.id,"P999"))}&s1=admin-preview" target="_blank" rel="noopener">Preview ↗</a></div>
     <div class="scroll"><table style="min-width:1100px"><thead><tr><th>Unit / ad</th><th style="text-align:left">Offer</th><th style="text-align:left">Keywords ${ib("kw")}</th><th>Icon ${ib("icon")}</th><th>Traffic ${ib("traffic")}</th><th>Views 14d</th><th>Clicks 14d</th><th>Rev / 1,000 views ${ib("rpm")}</th><th>Status ${ib("status")}</th><th></th></tr></thead><tbody>${unitRows(p)}</tbody></table></div>
@@ -799,11 +821,12 @@ async function unitsView(){const el=$("v-units");el.innerHTML=`<p class="mut">Lo
   el.innerHTML=`<h1>Ad units ${ib("how")}</h1>
     <div class="how"><div><b>1 · Build a page</b><span>Units 1–6 = tiles. Add ads (words + icon + offer) to each unit.</span></div><div><b>2 · Put it live</b><span><b>Option 1</b> embed on a partner's thank-you page, or <b>Option 2</b> send traffic to our hosted page.</span></div><div><b>3 · It optimizes</b><span>Every tile clicks through our tracking links. Every hour, traffic shifts to the ads earning the most per 1,000 views.</span></div></div>
     <details class="mut" style="font-size:13px;margin:0 0 8px"><summary style="cursor:pointer">Optimizer rules</summary>New ads get ${n(S.unit_learn_min||1000)} views to learn, then ${S.unit_exploit_pct||80}% of traffic goes to the best earner and the rest keeps testing. Ads under ${S.unit_pause_pct||50}% of the best after ${n(S.unit_pause_min||5000)} views auto-pause. Blocked keyword words: <b>${esc(USTRIKE.join(", "))}</b>.</details>
+    <div id="u-appr"></div>
     ${adm?`<div class="bar"><button id="u-new">+ New page</button>${ib("newpage")}<button class="ghost" id="u-run" style="margin-left:8px">Run auto-optimize now</button>${ib("optimize")}<span id="u-msg" class="msg"></span></div>`:""}
     ${pages.map(pageCard).join("")||`<p class="mut">No pages yet.</p>`}`;
   wireCopy(el);PVDATA={pages,un:un.data||[],ad:ad.data||[]};
+  await drawApprovals(el,pages,un.data||[],ad.data||[]);
   el.querySelectorAll("[data-page]").forEach(c=>{drawPv(c);let t;const re=()=>{clearTimeout(t);t=setTimeout(()=>drawPv(c),120)};c.addEventListener("input",re);c.addEventListener("change",re);
-    c.querySelector(".pvbox").onclick=()=>pvModal(c);
     c.addEventListener("focusin",e=>{const tr=e.target.closest("tr[data-ad]");if(!tr)return;const a=PVDATA.ad.find(x=>x.id===+tr.dataset.ad);if(a&&PVPICK[a.unit_id]!==a.id){PVPICK[a.unit_id]=a.id;drawPv(c)}})});
   if(!adm)return;
   $("u-new").onclick=async()=>{const name=prompt("Page name","Thank-you page");if(!name)return;const r=await sb.from("ad_pages").insert({name,layouts:["A"],layout_mode:"manual"}).select().single();if(r.error){$("u-msg").textContent=r.error.message;return}
@@ -829,6 +852,33 @@ async function unitsView(){const el=$("v-units");el.innerHTML=`<p class="mut">Lo
       const b=tr.querySelector(".a-sv");b.textContent="Saved ✓";setTimeout(()=>unitsView(),700)}});
   });
 }
+
+/* Partner change requests waiting for an admin */
+async function drawApprovals(el,pages,units,ads){const box=el.querySelector("#u-appr");if(!box)return;
+  const r=await sb.from("unit_drafts").select("*").eq("status","submitted").order("submitted_at");const L=r.data||[];setBadge("units",L.length);if(!L.length){box.innerHTML="";return}
+  const live=pid=>{const p=pages.find(x=>x.id===pid);if(!p)return null;return {name:p.name,headline:p.headline||"",layouts:p.layouts||[],layout_mode:p.layout_mode,show_thanks:p.show_thanks,units:units.filter(u=>u.page_id===pid).map(u=>({slot:u.slot,mode:u.mode,ads:ads.filter(a=>a.unit_id===u.id&&a.status!=="archived")}))}};
+  const diff=(a,b)=>{if(!a)return [`<b>New page</b> with ${b.units.length} units and ${b.units.reduce((t,u)=>t+u.ads.length,0)} ads`];const out=[];
+    if((a.headline||"")!==(b.headline||""))out.push(`Message on top: “${esc(a.headline||"—")}” → <b>“${esc(b.headline||"—")}”</b>`);
+    if(a.name!==b.name)out.push(`Name → <b>${esc(b.name)}</b>`);
+    if([...a.layouts].sort().join()!==[...b.layouts].sort().join())out.push(`Layouts ${esc(a.layouts.join(", "))} → <b>${esc(b.layouts.join(", "))}</b>`);
+    if(a.layout_mode!==b.layout_mode)out.push(`Layout rotation → <b>${b.layout_mode==="auto"?"auto-optimize":"even split"}</b>`);
+    if(!!a.show_thanks!==!!b.show_thanks)out.push(`"You're all set" header → <b>${b.show_thanks?"on":"off"}</b>`);
+    const of=id=>esc((offers.find(o=>o.id===id)||{}).name||("offer "+id));
+    b.units.forEach(u=>{const o=a.units.find(x=>x.slot===u.slot);if(!o){out.push(`<b>Unit ${u.slot} added</b> (${u.ads.length} ads)`);return}
+      if(o.mode!==u.mode)out.push(`Unit ${u.slot} rotation → <b>${u.mode}</b>`);
+      u.ads.forEach(x=>{const y=x.id&&o.ads.find(z=>z.id===x.id);if(!y){out.push(`Unit ${u.slot}: <b>new ad</b> “${esc(x.title)}” → ${of(x.offer_id)}`);return}
+        const ch=[];if(y.title!==x.title)ch.push(`title “${esc(x.title)}”`);if((y.subtitle||"")!==(x.subtitle||""))ch.push(`subtitle “${esc(x.subtitle||"")}”`);if(y.offer_id!==x.offer_id)ch.push(`offer ${of(x.offer_id)}`);if(y.icon!==x.icon)ch.push(`icon ${x.icon}`);if((y.kw||"")!==(x.kw||""))ch.push(`keywords ${esc(x.kw||"default")}`);if(u.mode==="manual"&&+y.weight!==+x.weight)ch.push(`${x.weight}%`);if((y.status==="paused")!==(x.status==="paused"))ch.push(x.status==="paused"?"turned off":"turned on");
+        if(ch.length)out.push(`Unit ${u.slot} “${esc(y.title)}”: ${ch.join(", ")}`)});
+      o.ads.filter(y=>!u.ads.some(x=>x.id===y.id)).forEach(y=>out.push(`Unit ${u.slot}: <span class="err">remove</span> “${esc(y.title)}”`))});
+    a.units.filter(o=>!b.units.some(u=>u.slot===o.slot)).forEach(o=>out.push(`<span class="err">Remove Unit ${o.slot}</span>`));
+    return out.length?out:["No changes"]};
+  box.innerHTML=`<h2 style="margin-top:8px">Partner requests <span style="background:var(--red);color:#fff;font:700 13px Inter,sans-serif;padding:2px 9px;border-radius:12px;vertical-align:middle">${L.length}</span> ${ib("approve")}</h2>`+L.map(d=>{const pn=partners.find(x=>x.id===d.partner_id);const pg=pages.find(x=>x.id===d.page_id);
+    return `<div class="card" data-dr="${d.id}" style="border-left:4px solid var(--red)"><div class="bar" style="margin-top:0"><b style="font-size:17px">${esc(pn?pn.name:d.partner_id)} <span class="mut">${esc(d.partner_id)}</span></b><span>${d.page_id?`#${d.page_id} · ${esc(pg?pg.name:"")}`:"New page"}</span><span class="mut" style="font-size:13px">sent ${new Date(d.submitted_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span><span class="sp" style="flex:1"></span>
+      ${role==="admin"?"":"<!--"}<button type="button" class="dr-ok" style="background:var(--grn);border-color:var(--grn)">Approve &amp; go live</button><button type="button" class="ghost dr-no">Send back</button>${role==="admin"?"":"-->"}<span class="msg dr-m"></span></div>
+      <div><ul style="margin:0;padding-left:18px;font-size:14px">${diff(live(d.page_id),d.payload).map(x=>`<li>${x}</li>`).join("")}</ul><div class="pv dr-pv" style="margin:0"></div></div></div>`}).join("");
+  box.querySelectorAll("[data-dr]").forEach(c=>{const d=L.find(x=>x.id===+c.dataset.dr);miniPv(c.querySelector(".dr-pv"),"Request preview",d.payload,{});const m=c.querySelector(".dr-m");
+    if(!c.querySelector(".dr-ok"))return;c.querySelector(".dr-ok").onclick=async()=>{m.textContent="Applying…";const r=await sb.rpc("admin_review_unit_draft",{p_draft:d.id,p_approve:true,p_note:null});if(r.error){m.textContent=r.error.message;m.className="msg dr-m err";return}m.textContent="Live ✓";setTimeout(unitsView,600)};
+    c.querySelector(".dr-no").onclick=async()=>{const note=prompt("What should they change? (they'll see this)","");if(note===null)return;const r=await sb.rpc("admin_review_unit_draft",{p_draft:d.id,p_approve:false,p_note:note||null});if(r.error){m.textContent=r.error.message;m.className="msg dr-m err";return}setTimeout(unitsView,300)}})}
 
 /* Admin / manager report: per unit, expandable to ads; plus layouts and embed-vs-hosted */
 let UR=null, UF={page:"",src:"",layout:"",partner:""};const UXO=new Set();
@@ -865,21 +915,89 @@ function drawUnitReport(){const el=$("v-ureport");const rows=UR.filter(r=>(!UF.p
 }
 
 /* Partner view: their embed code + hosted links + payout-only numbers */
+/* ---------- partner: their pages, previews, and (if switched on) an editor that saves drafts for our approval ---------- */
+let UED=null;const UEDIT={},UPV={};
+const blankPage=()=>({name:"My page",headline:"Explore today's top picks",layouts:["A"],layout_mode:"auto",show_thanks:true,units:[1,2,3,4,5,6].map(s=>({slot:s,mode:"auto",ads:[]}))});
+const pageModel=p=>({name:p.name,headline:p.headline||"",layouts:p.layouts||["A"],layout_mode:p.layout_mode||"auto",show_thanks:p.show_thanks!==false,units:(p.units||[]).map(u=>({slot:u.slot,mode:u.mode,ads:(u.ads||[]).filter(a=>a.status!=="archived").map(a=>({id:a.id,offer_id:a.offer_id,title:a.title,subtitle:a.subtitle||"",icon:a.icon||"spark",kw:a.kw||"",weight:a.weight||0,auto_share:a.auto_share,status:a.status==="paused"?"paused":"active"}))}))});
+const DSTAT={draft:["Draft saved","not sent yet","var(--mut)"],submitted:["Waiting for approval","Intent Calls will review it","var(--sl)"],approved:["Approved","now live","var(--grn)"],rejected:["Not approved","see note","var(--red)"]};
+function unitEditor(box,key,pm,draft,pageId){const ro=UED.read_only;const st=UPV[key]=UPV[key]||{};const O=UED.offers||[];
+  const ofOpt=id=>O.map(o=>`<option value="${o.id}" ${o.id===id?"selected":""}>${esc(o.name)}</option>`).join("");
+  const draw=()=>{box.innerHTML=`<div class="ued" style="display:flex;flex-direction:column-reverse;gap:8px">
+   <div>
+    <div class="bar" style="margin-top:0"><label><span>Name ${ib("name")}</span><input data-f="name" value="${esc(pm.name)}" maxlength="60"></label><label style="flex:1"><span>Message on top ${ib("headline")}</span><input data-f="headline" value="${esc(pm.headline)}" maxlength="90" style="width:100%"></label></div>
+    <div class="bar"><label><span>Layouts ${ib("layouts")}</span><span style="display:flex;gap:8px;flex-wrap:wrap;font-weight:400">${LAYS.map(([k,l])=>`<span style="display:inline-flex;gap:3px;align-items:center" title="${l}"><input type="checkbox" data-lay="${k}" ${pm.layouts.includes(k)?"checked":""} style="min-height:0">${k}</span>`).join("")}</span></label>
+     <label><span>Layout rotation ${ib("laymode")}</span><select data-f="layout_mode"><option value="auto" ${pm.layout_mode==="auto"?"selected":""}>Auto-optimize</option><option value="manual" ${pm.layout_mode==="manual"?"selected":""}>Even split</option></select></label>
+     <label style="display:flex;gap:6px;align-items:center;flex-direction:row;font-weight:400"><input type="checkbox" data-f="show_thanks" ${pm.show_thanks?"checked":""} style="min-height:0"> "You're all set" ${ib("thanks")}</label></div>
+    ${pm.units.map((u,ui)=>{const tw=u.ads.filter(a=>a.status==="active").reduce((t,a)=>t+(+a.weight||0),0);return `<div class="card" style="padding:10px 12px;margin:8px 0" data-u="${ui}">
+      <div class="bar" style="margin:0 0 6px"><b>Unit ${u.slot}</b><label style="display:inline-flex;gap:6px;align-items:center;flex-direction:row;font-weight:400">Rotation ${ib("rotation")}<select data-uf="mode"><option value="auto" ${u.mode==="auto"?"selected":""}>Auto-optimize</option><option value="manual" ${u.mode==="manual"?"selected":""}>Manual split</option></select></label>${u.mode==="manual"&&u.ads.length&&tw!==100?`<span class="err" style="font-size:13px">Active ads add to ${tw}%, not 100%</span>`:""}<span class="sp" style="flex:1"></span><button type="button" class="ghost" data-rmu style="min-height:30px;padding:3px 10px">Remove unit</button></div>
+      ${u.ads.map((a,ai)=>`<div class="uad" data-a="${ai}" style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;align-items:center;margin:4px 0;padding:6px;border-left:3px solid ${u._pick===ai?"var(--red)":"transparent"}">
+        <select data-af="offer_id" title="Category / offer">${ofOpt(a.offer_id)}</select><input data-af="title" value="${esc(a.title)}" placeholder="Title on the tile" maxlength="60"><input data-af="subtitle" value="${esc(a.subtitle)}" placeholder="Subtitle (optional)" maxlength="80">
+        <span style="display:flex;gap:4px;align-items:center"><select data-af="icon" title="Icon">${ICONS.map(i=>`<option ${i===a.icon?"selected":""}>${i}</option>`).join("")}</select>${u.mode==="manual"?`<input data-af="weight" class="num" type="number" min="0" max="100" value="${a.weight||0}" title="% of this unit's views" style="width:4.2em">%`:""}<select data-af="status"><option value="active" ${a.status==="active"?"selected":""}>on</option><option value="paused" ${a.status==="paused"?"selected":""}>off</option></select><button type="button" class="ghost" data-rma aria-label="Remove ad" style="min-height:34px;padding:0 9px">✕</button></span></div>`).join("")||`<p class="mut" style="margin:4px 0;font-size:13px">No ads yet.</p>`}
+      <button type="button" class="ghost" data-adda style="min-height:30px;padding:3px 10px">+ Add ad</button></div>`}).join("")}
+    <p><button type="button" class="ghost" data-addu>+ Add unit</button></p>
+    <div class="bar"><button type="button" data-save="0" ${ro?"disabled":""}>Save draft</button><button type="button" data-save="1" ${ro?"disabled":""} style="background:var(--red);border-color:var(--red)">Submit for approval</button>${draft&&(draft.status==="draft"||draft.status==="submitted")?`<button type="button" class="ghost" data-wd ${ro?"disabled":""}>Discard my changes</button>`:""}<span class="msg ue-m">${ro?"Viewing as partner: read only.":""}</span></div>
+    <p class="mut" style="font-size:13px;margin:0">Nothing changes on your live page until Intent Calls approves it. Usually within one business day.</p>
+   </div>
+   <div class="ue-pv pv" style="position:sticky;top:58px;z-index:3;background:var(--bg);margin:0;padding-top:6px;border-bottom:1px solid var(--ln)"></div></div>`;
+   wire();pv()};
+  const pv=()=>miniPv(box.querySelector(".ue-pv"),pm.name,pm,st);
+  const wire=()=>{box.querySelectorAll("[data-f]").forEach(e=>e.oninput=e.onchange=()=>{pm[e.dataset.f]=e.type==="checkbox"?e.checked:e.value;pv()});
+   box.querySelectorAll("[data-lay]").forEach(e=>e.onchange=()=>{pm.layouts=[...box.querySelectorAll("[data-lay]:checked")].map(x=>x.dataset.lay);if(e.checked)st.lay=e.dataset.lay;pv()});
+   box.querySelectorAll("[data-u]").forEach(c=>{const u=pm.units[+c.dataset.u];
+     c.querySelector("[data-uf]").onchange=e=>{u.mode=e.target.value;draw()};
+     c.querySelector("[data-rmu]").onclick=()=>{if(u.ads.length&&!confirm(`Remove Unit ${u.slot} and its ads?`))return;pm.units.splice(+c.dataset.u,1);draw()};
+     c.querySelector("[data-adda]").onclick=()=>{const o=O[0];if(!o){alert("No active offers right now.");return}u.ads.push({id:null,offer_id:o.id,title:o.name,subtitle:"",icon:"spark",kw:"",weight:u.ads.length?0:100,status:"active"});u._pick=u.ads.length-1;draw()};
+     c.querySelectorAll("[data-a]").forEach(r=>{const ai=+r.dataset.a,a=u.ads[ai];
+       r.addEventListener("focusin",()=>{if(u._pick!==ai){u._pick=ai;box.querySelectorAll(".uad").forEach(x=>x.style.borderLeftColor="transparent");r.style.borderLeftColor="var(--red)";pv()}});
+       r.querySelectorAll("[data-af]").forEach(e=>e.oninput=e.onchange=()=>{const f=e.dataset.af;a[f]=f==="offer_id"||f==="weight"?+e.value:e.value;if(f==="offer_id"){const o=O.find(x=>x.id===+e.value);if(o&&(!a.title||O.some(x=>x.name===a.title))){a.title=o.name;r.querySelector('[data-af="title"]').value=o.name}}if(f==="status"||f==="weight"){draw();return}pv()});
+       r.querySelector("[data-rma]").onclick=()=>{u.ads.splice(ai,1);u._pick=null;draw()}})});
+   box.querySelector("[data-addu]").onclick=()=>{const used=pm.units.map(u=>u.slot);const s=[...Array(12)].map((_,i)=>i+1).find(i=>!used.includes(i));if(!s){alert("Up to 12 units.");return}pm.units.push({slot:s,mode:"auto",ads:[]});draw()};
+   box.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{const sub=b.dataset.save==="1",m=box.querySelector(".ue-m");
+     const bad=pm.units.find(u=>u.mode==="manual"&&u.ads.some(a=>a.status==="active")&&u.ads.filter(a=>a.status==="active").reduce((t,a)=>t+(+a.weight||0),0)!==100);
+     if(sub&&bad){m.textContent=`Unit ${bad.slot}: active ads must add to 100%.`;m.className="msg ue-m err";return}
+     const strike=UED.strike||["free"];for(const u of pm.units)for(const a of u.ads){const w=strike.find(x=>new RegExp("\\b"+x+"\\b","i").test(a.kw||""));if(w){m.textContent=`"${w}" can't be used in keywords.`;m.className="msg ue-m err";return}}
+     m.textContent=sub?"Sending…":"Saving…";m.className="msg ue-m";
+     const payload={...pm,units:pm.units.map(u=>({slot:u.slot,mode:u.mode,ads:u.ads.map(({auto_share,...a})=>a)}))};
+     const r=await sb.rpc("partner_save_unit_draft",{p_page:pageId,p_payload:payload,p_submit:sub,p_draft:draft?.id||null});
+     if(r.error){m.textContent=r.error.message;m.className="msg ue-m err";return}
+     delete UEDIT[key];myUnitsView()});
+   const wd=box.querySelector("[data-wd]");if(wd)wd.onclick=async()=>{if(!confirm("Discard your changes and go back to the live version?"))return;await sb.rpc("partner_withdraw_unit_draft",{p_draft:draft.id});delete UEDIT[key];myUnitsView()}};
+  draw()}
+
 async function myUnitsView(){const el=$("v-myunits");el.innerHTML=`<p class="mut">Loading…</p>`;
-  const pid=ME.id;const [pg,rep]=await Promise.all([sb.rpc("my_unit_pages",{p_as:AS||null}),sb.rpc("unit_report_partner",{p_start:$("d1").value,p_end:$("d2").value,p_as:AS||null})]);
-  if(pg.error||rep.error){el.innerHTML=`<p class="err">${esc((pg.error||rep.error).message)}</p>`;return}
+  const pid=ME.id;const [ed,rep]=await Promise.all([sb.rpc("my_unit_editor",{p_as:AS||null}),sb.rpc("unit_report_partner",{p_start:$("d1").value,p_end:$("d2").value,p_as:AS||null})]);
+  if(ed.error||rep.error){el.innerHTML=`<p class="err">${esc((ed.error||rep.error).message)}</p>`;return}
+  UED=ed.data||{pages:[],drafts:[],offers:[]};const can=UED.can_manage;const pg={data:UED.pages};
+  const drafts=UED.drafts||[];const dOf=id=>drafts.find(d=>d.page_id===id);const newDrafts=drafts.filter(d=>d.page_id==null&&d.status!=="approved");
   const rows=rep.data||[];const by=new Map();rows.forEach(r=>{const k=r.page_id+"|"+r.slot;if(!by.has(k))by.set(k,{page_id:r.page_id,page_name:r.page_name,slot:r.slot,viewed:0,clicks:0,earn:0});const x=by.get(k);x.viewed+=+r.viewed;x.clicks+=+r.clicks;x.earn+=+r.earnings});
   const sl=[...by.values()].sort((a,b)=>a.page_id-b.page_id||a.slot-b.slot);const T=sl.reduce((t,s)=>({viewed:t.viewed+s.viewed,clicks:t.clicks+s.clicks,earn:t.earn+s.earn}),{viewed:0,clicks:0,earn:0});
-  el.innerHTML=`<h1>Ad units</h1><p class="mut">Two ways to earn with Intent Calls topic units. We rotate the ads and keywords and move traffic to what earns most, so there's nothing to manage. Keep the "Sponsored" label visible, don't incentivize clicks, and declare your traffic sources under <a href="#traffic">My traffic</a>.</p>
-  ${(pg.data||[]).map(p=>`<div class="card"><b style="font-size:17px">#${p.id} · ${esc(p.name)}</b>
-    <div class="paybar"><b>Option 1 · Your thank-you page.</b> Paste this where the units should show. Add <code>data-s1="…"</code> for your own sub ID.<br><code style="white-space:pre-wrap">${esc(snippet(p.id,pid))}</code> ${copyBtn(snippet(p.id,pid))}</div>
-    <div class="paybar"><b>Option 2 · Hosted page.</b> Send traffic straight to this link. Add <code>&amp;s1=…</code> through <code>s5</code> for your sub IDs.<br><code>${esc(hostedUrl(p.id,pid))}</code> ${copyBtn(hostedUrl(p.id,pid))} <a href="${esc(hostedUrl(p.id,pid))}&s1=preview" target="_blank" rel="noopener">Preview ↗</a></div></div>`).join("")||`<p class="mut">No ad unit pages are available to your account yet.</p>`}
+  const pill=d=>{if(!d||!DSTAT[d.status])return"";const [a,b,c]=DSTAT[d.status];return `<span style="border:1.5px solid ${c};color:${c};font-size:12px;font-weight:700;padding:2px 8px;border-radius:12px">${a}</span> <span class="mut" style="font-size:13px">${b}</span>${d.status==="rejected"&&d.admin_note?` <span style="font-size:13px">“${esc(d.admin_note)}”</span>`:""}`};
+  const card=p=>{const d=dOf(p.id);const editable=can&&p.owned;return `<div class="card" data-pg="${p.id}"><div class="bar" style="margin-top:0"><b style="font-size:17px">#${p.id} · ${esc(p.name)}</b><span class="mut">${p.owned?"Your page":"Network page"}</span>${pill(d)}<span class="sp" style="flex:1"></span>${editable?`<button type="button" class="${UEDIT["p"+p.id]?"ghost":""} ue-open">${UEDIT["p"+p.id]?"Close editor":(d&&(d.status==="draft"||d.status==="rejected")?"Keep editing":"Edit this page")}</button>`:""}</div>
+    <div class="ue-box"></div>
+    <div class="pv ue-live"></div>
+    <div class="paybar"><b>Option 1 · Your thank-you page</b> ${ib("opt1")} Paste this where the units should show. Add <code>data-s1="…"</code> for your own sub ID.<br><code style="white-space:pre-wrap">${esc(snippet(p.id,pid))}</code> ${copyBtn(snippet(p.id,pid))}</div>
+    <div class="paybar"><b>Option 2 · Hosted page</b> ${ib("opt2")} Send traffic straight to this link. Add <code>&amp;s1=…</code> through <code>s5</code> for your sub IDs.<br><code>${esc(hostedUrl(p.id,pid))}</code> ${copyBtn(hostedUrl(p.id,pid))} <a href="${esc(hostedUrl(p.id,pid))}&s1=preview" target="_blank" rel="noopener">Open live page ↗</a></div></div>`};
+  el.innerHTML=`<h1>Ad units ${ib("how")}</h1>
+  <div class="how"><div><b>1 · Pick a page</b><span>Each page is a box of topic tiles (units). ${can?"Edit your own pages or start a new one.":"We set up and rotate the ads for you."}</span></div><div><b>2 · Put it live</b><span><b>Option 1</b> paste on your thank-you page, or <b>Option 2</b> send traffic to the hosted link.</span></div><div><b>3 · Get paid</b><span>Every tile click runs through your tracking links. Earnings show below.</span></div></div>
+  <p class="mut" style="font-size:13px">Keep the "Sponsored" label visible, don't incentivize clicks, and declare your traffic sources under <a href="#traffic">My traffic</a>.</p>
+  ${can&&!UED.read_only?`<div class="bar"><button type="button" id="ue-new">+ New page</button>${ib("newpage")}</div>`:""}
+  <div id="ue-newbox"></div>
+  ${newDrafts.map(d=>`<div class="card" data-nd="${d.id}"><div class="bar" style="margin-top:0"><b style="font-size:17px">New page · ${esc(d.payload.name)}</b>${pill(d)}<span class="sp" style="flex:1"></span>${can?`<button type="button" class="ue-open">${UEDIT["d"+d.id]?"Close editor":"Open"}</button>`:""}</div><div class="ue-box"></div><div class="pv ue-live"></div></div>`).join("")}
+  ${(pg.data||[]).map(card).join("")||(can?"":`<p class="mut">No ad unit pages are available to your account yet.</p>`)}`+`
   <h2>Your unit earnings</h2>
   <div class="figs"><div><b>${n(T.viewed)}</b><span>Unit views</span></div><div><b>${n(T.clicks)}</b><span>Clicks</span></div><div><b>${per1k(T.clicks,T.viewed).toFixed(1)}</b><span>Clicks per 1,000 views</span></div><div><b>${m3(epc(T.earn,T.clicks))}</b><span>Earnings per click</span></div><div><b class="net">${m$(rpm(T.earn,T.viewed))}</b><span>Earnings per 1,000 views</span></div><div><b class="net">${m$(T.earn)}</b><span>Earnings</span></div></div>
   <div class="scroll"><table><thead><tr><th>Unit</th><th>Views</th><th>Clicks</th><th>Clicks / 1,000 views</th><th>Earnings per click</th><th>Earnings / 1,000 views</th><th>Earnings</th></tr></thead><tbody>
   ${sl.map(s=>`<tr><td><b>Unit ${s.slot}</b> <span class="mut">· #${s.page_id} ${esc(s.page_name)}</span></td><td>${n(s.viewed)}</td><td>${n(s.clicks)}</td><td>${per1k(s.clicks,s.viewed).toFixed(1)}</td><td>${m3(epc(s.earn,s.clicks))}</td><td>${m$(rpm(s.earn,s.viewed))}</td><td class="net">${m$(s.earn)}</td></tr>`).join("")||`<tr><td colspan="7" class="mut">No unit traffic in this range yet.</td></tr>`}</tbody></table></div>
   <p class="mut" style="font-size:13px">Earnings are your share after Intent Calls' fee and any invalid-traffic adjustments. Figures are estimates until the advertiser's final daily number.</p>`;
-  wireCopy(el)}
+  wireCopy(el);
+  const open=(c,key,pm,d,pageId)=>{const b=c.querySelector(".ue-box"),live=c.querySelector(".ue-live");if(UEDIT[key]){live.hidden=true;unitEditor(b,key,UEDIT[key],d,pageId)}else{b.innerHTML="";live.hidden=false}};
+  el.querySelectorAll("[data-pg]").forEach(c=>{const p=UED.pages.find(x=>x.id===+c.dataset.pg),d=dOf(p.id),key="p"+p.id;
+    const shown=d&&d.status!=="approved"&&d.status!=="rejected"?d.payload:pageModel(p);miniPv(c.querySelector(".ue-live"),p.name,shown,UPV["l"+p.id]=UPV["l"+p.id]||{});
+    if(d&&d.status==="submitted")c.querySelector(".ue-live").insertAdjacentHTML("afterbegin",`<p class="mut" style="font-size:13px;margin:0">Showing the version waiting for approval. Your live page still shows the current version.</p>`);
+    open(c,key,null,d,p.id);const btn=c.querySelector(".ue-open");if(btn)btn.onclick=()=>{if(UEDIT[key])delete UEDIT[key];else UEDIT[key]=JSON.parse(JSON.stringify(d&&d.status!=="approved"?d.payload:pageModel(p)));myUnitsView()}});
+  el.querySelectorAll("[data-nd]").forEach(c=>{const d=newDrafts.find(x=>x.id===+c.dataset.nd),key="d"+d.id;miniPv(c.querySelector(".ue-live"),d.payload.name,d.payload,UPV[key+"l"]=UPV[key+"l"]||{});open(c,key,null,d,null);
+    const btn=c.querySelector(".ue-open");if(btn)btn.onclick=()=>{if(UEDIT[key])delete UEDIT[key];else UEDIT[key]=JSON.parse(JSON.stringify(d.payload));myUnitsView()}});
+  const nb=$("ue-new");if(nb){if(UEDIT.n){unitEditor($("ue-newbox"),"n",UEDIT.n,null,null);nb.textContent="Cancel new page";nb.className="ghost"}nb.onclick=()=>{if(UEDIT.n)delete UEDIT.n;else UEDIT.n=blankPage();myUnitsView()}}}
 
 new MutationObserver(()=>document.querySelectorAll(".net").forEach(e=>e.classList.toggle("neg",/-/.test(e.textContent)))).observe(document.querySelector("main"),{childList:true,subtree:true});
 sb.auth.onAuthStateChange((ev)=>{if(ev==="SIGNED_OUT"&&!$("app").hidden)location.reload()});
