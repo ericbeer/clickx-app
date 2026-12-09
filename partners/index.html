@@ -746,7 +746,7 @@ const HELP={
  icon:["Icon","The small picture on the tile (used in layouts A and F)."],
  traffic:["Traffic","How much of this unit's views this ad gets. Manual split = you type the %. Auto = shown here, set by the optimizer."],
  status:["Status","<b>active</b> showing · <b>paused</b> you stopped it · <b>auto paused</b> the optimizer stopped it for losing · <b>archived</b> hidden for good."],
- approve:["Partner requests","Partners with editing turned on can change their own pages, but nothing goes live until you approve.<ul><li><b>Approve &amp; go live</b>: applies their changes to the live page right away.</li><li><b>Send back</b>: they see your note and can fix it and resend.</li></ul>Turn editing on or off per partner in Partners → edit → \"Can edit own ad units\"."],
+ approve:["Partner requests","Partners with editing turned on can change their own pages, but nothing goes live until you approve.<ul><li><b>Approve &amp; go live</b>: applies their changes to the live page right away.</li><li><b>Send back</b>: they see your note and can fix it and resend.</li></ul>Each new request emails you and Jimmy with what changed and a one-tap approve link. The partner gets an email when you approve or send it back.Turn editing on or off per partner in Partners → edit → \"Can edit own ad units\"."],
  rpm:["Rev / 1,000 views","How much money this ad makes for every 1,000 times it's seen. Higher is better. This is what auto-optimize ranks by."]};
 const ib=k=>`<button type="button" class="info" data-i="${k}" aria-label="What is this?">i</button>`;
 document.addEventListener("click",e=>{const b=e.target.closest(".info");document.querySelectorAll(".ipop").forEach(x=>x.remove());if(!b)return;e.preventDefault();e.stopPropagation();const h=HELP[b.dataset.i];if(!h)return;
@@ -936,7 +936,7 @@ function unitEditor(box,key,pm,draft,pageId){const ro=UED.read_only;const st=UPV
       <button type="button" class="ghost" data-adda style="min-height:30px;padding:3px 10px">+ Add ad</button></div>`}).join("")}
     <p><button type="button" class="ghost" data-addu>+ Add unit</button></p>
     <div class="bar"><button type="button" data-save="0" ${ro?"disabled":""}>Save draft</button><button type="button" data-save="1" ${ro?"disabled":""} style="background:var(--red);border-color:var(--red)">Submit for approval</button>${draft&&(draft.status==="draft"||draft.status==="submitted")?`<button type="button" class="ghost" data-wd ${ro?"disabled":""}>Discard my changes</button>`:""}<span class="msg ue-m">${ro?"Viewing as partner: read only.":""}</span></div>
-    <p class="mut" style="font-size:13px;margin:0">Nothing changes on your live page until Intent Calls approves it. Usually within one business day.</p>
+    <p class="mut" style="font-size:13px;margin:0">Nothing changes on your live page until Intent Calls approves it, usually within one business day. We'll email you when it's live, so you don't need to check back.</p>
    </div>
    <div class="ue-pv pv" style="position:sticky;top:58px;z-index:3;background:var(--bg);margin:0;padding-top:6px;border-bottom:1px solid var(--ln)"></div></div>`;
    wire();pv()};
