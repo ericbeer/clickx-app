@@ -882,6 +882,11 @@ async function trafficView(){const el=$("v-traffic");el.innerHTML=`<p class="mut
 const UNITS_JS="https://intentcalls.com/u/units.js", HOSTED="https://everydayinterests.com/";
 const LAYS=[["A","Icon grid"],["B","Search list"],["C","Big buttons"],["D","Quick question"],["E","Dark trending"],["F","Article teasers"]];
 const ICONS=["sun","car","home","cash","book","code","scale","briefcase","shield","spark","pulse"];
+/* Pre-fill an ad from its offer: title, subtitle, icon and keywords */
+function adDefaults(o){if(!o)return {title:"Topic",subtitle:"",icon:"spark",kw:""};const c=CRE?.offers?.[o.id]?.display;const nm=o.name||"";
+  const icon=/solar|energy/i.test(nm)?"sun":/car|auto/i.test(nm)?"car":/attorney|lawyer|legal/i.test(nm)?"scale":/loan|cash|lend|payday/i.test(nm)?"cash":/degree|doctor|school|education/i.test(nm)?"book":/software|coding|developer/i.test(nm)?"code":/home|fha|mortgage|roof/i.test(nm)?"home":/insur/i.test(nm)?"shield":/business|commercial/i.test(nm)?"briefcase":"spark";
+  const sub=(c?.descriptions||[]).find(d=>d.length<=60)||(c?.headlines||[]).find(h=>h.length<=60&&h!==nm)||"Compare today's top options";
+  return {title:nm.slice(0,60),subtitle:sub.slice(0,80),icon,kw:(o.default_kw||"").replace(/\+/g," ").replace(/,/g,", ")}}
 const snippet=(pg,pid)=>`<div data-ic-units data-page="${pg}" data-pid="${pid}"></div>\n<script async src="${UNITS_JS}"></`+`script>`;
 const hostedUrl=(pg,pid)=>`${HOSTED}?o=${pg}&p=${pid}`;
 const copyBtn=(txt,label)=>`<button class="ghost cpy" data-c="${esc(txt)}">${label||"Copy"}</button>`;
@@ -959,7 +964,8 @@ function miniPv(box,title,pm,st){const on=pm.layouts||[];
   pvStrip(box.querySelector(".pstrip"),on,lay=>modelData(pm,lay),lay=>{st.lay=lay;pvOpen(title,lay,()=>pm.layouts||[],l=>modelData(pm,l),l=>st.lay=l)},null)}
 let USTRIKE=["free"];
 
-async function unitsView(){const el=$("v-units");el.innerHTML=`<p class="mut">Loading…</p>`;
+async function unitsSoft(){const y=scrollY;await unitsView(true);requestAnimationFrame(()=>scrollTo(0,y))}
+async function unitsView(soft){const el=$("v-units");if(!CRE){try{CRE=await fetch("/partners/creatives/creatives.json?"+Date.now()).then(r=>r.json())}catch(e){}}if(!soft||!el.innerHTML.trim())el.innerHTML=`<p class="mut">Loading…</p>`;
   const [pg,un,ad,live,sw]=await Promise.all([sb.from("ad_pages").select("*").neq("status","archived").order("id"),sb.from("ad_units").select("*").order("slot"),sb.from("unit_ads").select("*").neq("status","archived").order("id"),sb.rpc("unit_ad_live"),sb.from("settings").select("key,value").like("key","unit_%")]);
   if(pg.error){el.innerHTML=`<p class="err">${esc(pg.error.message)}</p>`;return}
   const L={};(live.data||[]).forEach(r=>L[r.ad_id]=r);const S={};(sw.data||[]).forEach(r=>S[r.key]=r.value?.[0]??r.value);USTRIKE=(sw.data||[]).find(r=>r.key==="unit_strike_words")?.value||["free"];
@@ -976,7 +982,7 @@ async function unitsView(){const el=$("v-units");el.innerHTML=`<p class="mut">Lo
   const unitRows=p=>(un.data||[]).filter(u=>u.page_id===p.id).map(u=>{const ads=(ad.data||[]).filter(a=>a.unit_id===u.id);const o=UOPEN.has(u.id);const tw=ads.filter(a=>a.status==="active").reduce((s,a)=>s+(+a.weight||0),0);
     return `<tr data-unit="${u.id}"><td><button class="plus u-x" aria-label="Show ads">${o?"−":"+"}</button><b>Spot ${u.slot}</b> <span class="mut">· ${ads.filter(a=>a.status==="active").length} active ad${ads.length===1?"":"s"}</span></td>
       <td colspan="9" style="text-align:left"><label style="display:inline-flex;gap:6px;align-items:center">Rotation ${ib("rotation")} <select class="u-m" ${dis}><option value="auto" ${u.mode==="auto"?"selected":""}>Auto-optimize</option><option value="manual" ${u.mode==="manual"?"selected":""}>Manual split</option></select></label>${u.mode==="manual"&&tw!==100?` <span class="err" style="font-size:13px">Active weights add to ${tw}%, not 100%</span>`:""}</td></tr>`+
-      (o?ads.map(a=>adRow(a,u)).join("")+(adm?`<tr class="sub"><td colspan="10" style="text-align:left;padding-left:20px"><button class="ghost u-add" data-u="${u.id}">+ Add ad to Spot ${u.slot}</button></td></tr>`:""):"")}).join("");
+      (o?`<tr class="sub"><th style="padding-left:20px;text-align:left;font-size:12px">Title · Subtitle</th><th style="text-align:left;font-size:12px">Offer</th><th style="text-align:left;font-size:12px">Keywords</th><th style="font-size:12px">Icon</th><th style="font-size:12px">Share</th><th style="font-size:12px">Views</th><th style="font-size:12px">Clicks</th><th style="font-size:12px">Rev / 1,000</th><th style="font-size:12px">Status</th><th></th></tr>`+ads.map(a=>adRow(a,u)).join("")+(adm?`<tr class="sub"><td colspan="10" style="text-align:left;padding-left:20px"><button class="ghost u-add" data-u="${u.id}">+ Add ad to Spot ${u.slot}</button></td></tr>`:""):"")}).join("");
   const pageCard=p=>`<div class="card" data-page="${p.id}">
     <div class="bar" style="margin-top:0"><b style="font-size:18px">#${p.id} · ${esc(p.name)}</b><span class="mut">${p.partner_id?"Private to "+esc(p.partner_id):"Network page · any partner can run it"}</span><span class="sp"></span>${adm?`<select class="p-st"><option ${p.status==="active"?"selected":""}>active</option><option ${p.status==="paused"?"selected":""}>paused</option><option value="archived">archive</option></select>`:""}</div>
     <div class="bar"><label><span>Industry / category</span><input class="p-cat" value="${esc(p.category||"General")}" list="cat-list" placeholder="General" style="width:12em" ${dis}></label><label><span>Name ${ib("name")}</span><input class="p-n" value="${esc(p.name)}" ${dis}></label><label><span>Headline ${ib("headline")}</span><input class="p-h" value="${esc(p.headline||"")}" style="width:18em" ${dis}></label>
@@ -1006,26 +1012,28 @@ async function unitsView(){const el=$("v-units");el.innerHTML=`<p class="mut">Lo
     c.addEventListener("focusin",e=>{const tr=e.target.closest("tr[data-ad]");if(!tr)return;const a=PVDATA.ad.find(x=>x.id===+tr.dataset.ad);if(a&&PVPICK[a.unit_id]!==a.id){PVPICK[a.unit_id]=a.id;drawPv(c)}})});
   if(!adm)return;
   $("u-new").onclick=async()=>{const name=prompt("Page name","Thank-you page");if(!name)return;const r=await sb.from("ad_pages").insert({name,layouts:["A"],layout_mode:"manual"}).select().single();if(r.error){$("u-msg").textContent=r.error.message;return}
-    await sb.from("ad_units").insert([1,2,3,4,5,6].map(s=>({page_id:r.data.id,slot:s,mode:"auto"})));logA("units.page_create",r.data.id,{name});unitsView()};
+    await sb.from("ad_units").insert([1,2,3,4,5,6].map(s=>({page_id:r.data.id,slot:s,mode:"auto"})));logA("units.page_create",r.data.id,{name});unitsSoft()};
   $("u-run").onclick=async()=>{$("u-msg").textContent="Running…";const r=await sb.rpc("admin_run_unit_optimizer");$("u-msg").textContent=r.error?r.error.message:"Done · "+(r.data?.auto_paused||0)+" ad(s) auto-paused";logA("units.optimize_now");setTimeout(unitsView,600)};
   el.querySelectorAll("[data-page]").forEach(c=>{const pid=+c.dataset.page;
     c.querySelector(".p-sv").onclick=async()=>{const lay=[...c.querySelectorAll(".p-l:checked")].map(x=>x.value);const m=c.querySelector(".p-m");if(!lay.length){m.textContent="Pick at least one layout.";return}
       const row={category:(c.querySelector(".p-cat")?.value.trim()||"General").slice(0,40),name:c.querySelector(".p-n").value.trim()||"Page",headline:c.querySelector(".p-h").value.trim()||null,partner_id:c.querySelector(".p-o").value||null,layouts:lay,layout_mode:c.querySelector(".p-lm").value,show_thanks:c.querySelector(".p-ty").checked,status:c.querySelector(".p-st").value,style:readStyle(c,"data-ps")};
-      const r=await sb.from("ad_pages").update(row).eq("id",pid);m.textContent=r.error?r.error.message:"Saved ✓ (live within a minute)";m.className="msg"+(r.error?" err":"");if(!r.error){logA("units.page_save",pid,row);if(row.status==="archived")unitsView()}};
-    c.querySelector(".p-addu").onclick=async()=>{const used=(un.data||[]).filter(u=>u.page_id===pid).map(u=>u.slot);const s=[...Array(12)].map((_,i)=>i+1).find(i=>!used.includes(i));if(!s)return;await sb.from("ad_units").insert({page_id:pid,slot:s,mode:"auto"});logA("units.unit_add",pid,{slot:s});unitsView()};
+      const r=await sb.from("ad_pages").update(row).eq("id",pid);m.textContent=r.error?r.error.message:"Saved ✓ (live within a minute)";m.className="msg"+(r.error?" err":"");if(!r.error){logA("units.page_save",pid,row);if(row.status==="archived")unitsSoft()}};
+    c.querySelector(".p-addu").onclick=async()=>{const used=(un.data||[]).filter(u=>u.page_id===pid).map(u=>u.slot);const s=[...Array(12)].map((_,i)=>i+1).find(i=>!used.includes(i));if(!s)return;await sb.from("ad_units").insert({page_id:pid,slot:s,mode:"auto"});logA("units.unit_add",pid,{slot:s});unitsSoft()};
     c.querySelectorAll("tr[data-unit]").forEach(tr=>{const uid=+tr.dataset.unit;
-      tr.querySelector(".u-x").onclick=()=>{UOPEN.has(uid)?UOPEN.delete(uid):UOPEN.add(uid);unitsView()};
-      tr.querySelector(".u-m").onchange=async e=>{await sb.from("ad_units").update({mode:e.target.value}).eq("id",uid);logA("units.unit_mode",uid,{mode:e.target.value});UOPEN.add(uid);unitsView()}});
+      tr.querySelector(".u-x").onclick=()=>{UOPEN.has(uid)?UOPEN.delete(uid):UOPEN.add(uid);unitsSoft()};
+      tr.querySelector(".u-m").onchange=async e=>{await sb.from("ad_units").update({mode:e.target.value}).eq("id",uid);logA("units.unit_mode",uid,{mode:e.target.value});UOPEN.add(uid);unitsSoft()}});
     c.querySelectorAll(".u-add").forEach(b=>b.onclick=async()=>{const uid=+b.dataset.u;
-      const o=offers.find(x=>x.status==="active")||offers[0];const r=await sb.from("unit_ads").insert({unit_id:uid,offer_id:o.id,title:o.name,icon:"spark",weight:0});if(r.error){alert(r.error.message);return}logA("units.ad_add",uid,{offer_id:o.id});unitsView()});
-    c.querySelectorAll("tr[data-ad]").forEach(tr=>{const aid=+tr.dataset.ad;tr.querySelector(".a-sv").onclick=async()=>{
+      const have=new Set((ad.data||[]).filter(x=>x.unit_id===uid&&x.status!=="archived").map(x=>x.offer_id));const o=offers.find(x=>x.status==="active"&&!have.has(x.id))||offers.find(x=>x.status==="active")||offers[0];const dd=adDefaults(o);
+      const r=await sb.from("unit_ads").insert({unit_id:uid,offer_id:o.id,title:dd.title,subtitle:dd.subtitle||null,icon:dd.icon,weight:0});if(r.error){alert(r.error.message);return}logA("units.ad_add",uid,{offer_id:o.id});unitsSoft()});
+    c.querySelectorAll("tr[data-ad]").forEach(tr=>{const aid=+tr.dataset.ad;const ao=tr.querySelector(".a-o");if(ao)ao.addEventListener("change",()=>{const dd=adDefaults(offers.find(x=>x.id===+ao.value));tr.querySelector(".a-t").value=dd.title;tr.querySelector(".a-s").value=dd.subtitle;tr.querySelector(".a-i").value=dd.icon;tr.querySelector(".a-k").value="";tr.querySelector(".a-k").placeholder="blank = offer keywords: "+dd.kw;tr.querySelector(".a-t").dispatchEvent(new Event("input",{bubbles:true}))});
+      tr.querySelector(".a-sv").onclick=async()=>{
       let kw=tr.querySelector(".a-k").value.trim();kw=kw?kw.split(",").map(x=>x.trim().replace(/\s+/g,"+")).filter(Boolean):[];
       const bad=kw.find(k=>USTRIKE.some(w=>new RegExp("\\b"+w+"\\b","i").test(k.replace(/\+/g," "))));if(bad){alert(`"${bad.replace(/\+/g," ")}" has a blocked word (${USTRIKE.join(", ")}). Blocked words can stop the search block from showing.`);return}
       if(kw.length>5){alert("Use 5 keywords or fewer.");return}
       const row={title:tr.querySelector(".a-t").value.trim()||"Topic",subtitle:tr.querySelector(".a-s").value.trim()||null,offer_id:+tr.querySelector(".a-o").value,kw:kw.length?kw.join(","):null,icon:tr.querySelector(".a-i").value,status:tr.querySelector(".a-st").value};
       const w=tr.querySelector(".a-w");if(w)row.weight=Math.max(0,Math.min(100,+w.value||0));if(row.status==="active")row.paused_reason=null;
       const r=await sb.from("unit_ads").update(row).eq("id",aid);if(r.error){alert(r.error.message);return}logA("units.ad_save",aid,row);
-      const b=tr.querySelector(".a-sv");b.textContent="Saved ✓";setTimeout(()=>unitsView(),700)}});
+      const b=tr.querySelector(".a-sv");b.textContent="Saved ✓";setTimeout(()=>unitsSoft(),700)}});
   });
 }
 
