@@ -641,7 +641,7 @@ function termsGate(){const el=$("v-report");el.hidden=false;
   el.innerHTML=`<h1>Welcome, ${esc(ME.name)}</h1><p class="mut">Before you get your links, please accept the partner agreement.</p>
   <div class="terms-box"><b>The key points</b><ul>
   <li>You're paid only on revenue the advertiser actually pays us.</li>
-  <li>Your share is gross revenue minus the Intent Calls margin, as shown in your dashboard.</li>
+  <li>Your earnings are the amounts shown for your traffic in your dashboard.</li>
   <li>Payment terms: the advertiser's terms plus 5 days. Today that's <b>Net ${ME.pay_terms_days}</b> from the end of the month the revenue was earned.</li>
   <li>Dashboard numbers are estimates until final and paid.</li>
   <li>No bots, incentivized, spam or misleading traffic. Invalid or reversed revenue isn't paid and can be deducted.</li>
@@ -896,7 +896,7 @@ const m3=v=>"$"+(+v||0).toFixed(3);
 const UOPEN=new Set();
 /* ---- little "i" help boxes ---- */
 const HELP={
- how:["How ad units work","<ul><li><b>Page</b> = one box of ad tiles. Make one page and use it many places.</li><li><b>Spots 1–6</b> = the tiles on the page. Each unit rotates one or more <b>ads</b>.</li><li><b>Ad</b> = the words + icon on a tile, pointing to one offer.</li><li>A visitor taps a tile → it goes through our tracking link → the offer pays us → the partner gets their payout %.</li></ul>"],
+ how:["How ad units work","<ul><li><b>Page</b> = one box of ad tiles. Make one page and use it many places.</li><li><b>Spots 1–6</b> = the tiles on the page. Each unit rotates one or more <b>ads</b>.</li><li><b>Ad</b> = the words + icon on a tile, pointing to one offer.</li><li>A visitor taps a tile → it goes through our tracking link → the offer pays us → the partner gets their payout.</li></ul>"],
  canunits:["Can edit own ad units","When on, this partner can build and change their own ad-unit pages (message on top, layouts, categories, rotation). Every change is a request: it only goes live after an admin approves it under Offers › Ad units."],
  newpage:["+ New page","Makes a new box of ad tiles with Spots 1–6 ready to fill. Give it a name you'll recognize (e.g. \"Solar thank-you page\"). Then open each unit, add ads, and turn on the layouts you want."],
  optimize:["Run auto-optimize now","Auto-optimize already runs <b>every hour</b> on its own. This button just runs it right now.<ul><li>Sends most traffic to the ads making the most money per 1,000 views.</li><li>Keeps testing the rest.</li><li>Pauses ads that keep losing (you'll see \"auto paused\" and why).</li></ul>Only affects units set to <b>Auto-optimize</b>."],
