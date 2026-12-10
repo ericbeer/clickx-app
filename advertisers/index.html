@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Advertise with Intent Calls</title>
+<meta name="description" content="Work with Intent Calls: pay per lead, sale, call or click for high-intent customers. Tell us about your business to get started.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="/legal.css">
+<style>
+.w{max-width:900px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 18px}
+.grid .full{grid-column:1/-1}
+label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
+label.f small,.lbl small{font-weight:400;color:var(--mut)}
+.lbl{font-weight:600;font-size:14px;display:block;margin-bottom:6px}
+input,select,textarea{font:15px Inter,sans-serif;padding:10px 11px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:80px;resize:vertical}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips label{display:flex;gap:6px;align-items:center;border:1px solid var(--ln);border-radius:20px;padding:6px 12px;font-size:14px;cursor:pointer}
+.chips input{width:auto}
+.models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.model{border:1.5px solid var(--ln);border-radius:10px;padding:12px 14px;cursor:pointer;display:block}
+.model input[type=checkbox]{width:auto;margin-right:6px}
+.model b{font:700 17px Archivo,Arial,sans-serif}
+.model span{display:block;font-size:13px;color:var(--mut);margin-top:2px}
+.model:has(input:checked){border-color:var(--or);background:var(--pn)}
+.rates{display:grid;gap:10px;margin-top:12px}
+.rate{display:grid;grid-template-columns:150px 1fr 1fr;gap:10px;align-items:end;background:var(--pn);padding:10px 12px;border-radius:8px}
+.rate b{font-size:14px;align-self:center}
+fieldset{border:0;border-top:1px solid var(--ln);padding:22px 0 4px;margin:22px 0 0}
+legend{font:700 20px Archivo,Arial,sans-serif;padding-right:10px}
+legend em{font:600 13px Inter,sans-serif;color:var(--or);font-style:normal;display:block}
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;margin:18px 0 8px}
+.agree input{width:auto;margin-top:4px}
+button{font:600 16px Inter,sans-serif;background:var(--or);color:#fff;border:0;border-radius:8px;padding:13px 24px;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.msg{margin-top:12px;font-size:15px}.err{color:#d23b2a}
+.done{background:var(--pn);border-left:4px solid #1f9a55;padding:18px 20px;margin:24px 0}
+.hp{position:absolute;left:-5000px}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}
+.figs div{background:var(--pn);border-radius:10px;padding:14px 16px}
+.figs b{display:block;font:800 22px Archivo,Arial,sans-serif;color:var(--or)}
+.figs span{font-size:14px;color:var(--mut)}
+.req{color:var(--or)}
+@media(max-width:700px){.grid,.models,.figs{grid-template-columns:1fr}.rate{grid-template-columns:1fr}}
+</style>
+</head><body>
+<div class="top"><div class="w"><a class="logo" href="/">Intent Calls<span>Advertisers</span></a><span class="sp"></span><a class="l" href="/partners/apply.html">Publishers: become a partner</a></div></div>
+<main class="w">
+<h1>Get customers. Pay only for results.</h1>
+<p class="mut">Tell us about your business and how you want to pay. We review every sign-up within one business day and send you an insertion order to start.</p>
+
+<div class="figs">
+  <div><b>Lead · Sale · Call · Click</b><span>you pick how you pay</span></div>
+  <div><b>Real-time</b><span>tracking on every click</span></div>
+  <div><b>1 business day</b><span>to review your sign-up</span></div>
+</div>
+
+<form id="f" novalidate>
+
+<fieldset><legend><em>Step 1</em>How do you want to pay us?</legend>
+  <p class="mut" style="margin-top:0">Pick one or more. Then tell us your rate for each.</p>
+  <div class="models" id="pm">
+    <label class="model"><input type="checkbox" value="CPL"><b>Per lead</b><span>CPL: a qualified form fill or sign-up</span></label>
+    <label class="model"><input type="checkbox" value="CPA"><b>Per sale</b><span>CPA: a purchase or closed customer</span></label>
+    <label class="model"><input type="checkbox" value="CPCall"><b>Per call</b><span>a phone call over a set length</span></label>
+    <label class="model"><input type="checkbox" value="CPC"><b>Per click</b><span>CPC: each visitor we send</span></label>
+    <label class="model"><input type="checkbox" value="RevShare"><b>Revenue share</b><span>a % of what each customer pays</span></label>
+    <label class="model"><input type="checkbox" value="CPM"><b>Per 1,000 views</b><span>CPM: display / impressions</span></label>
+  </div>
+  <div class="rates" id="rates"></div>
+  <div class="grid" style="margin-top:14px">
+    <label class="f">Monthly budget<select name="monthly_budget"><option value="">Choose…</option><option>Under $5k</option><option>$5k–$25k</option><option>$25k–$100k</option><option>$100k–$500k</option><option>$500k+</option><option>Open: no cap if it performs</option></select></label>
+    <label class="f"><span>Caps <small>(daily or monthly limits)</small></span><input name="caps" placeholder="e.g. 50 leads/day, 1,000/month"></label>
+    <label class="f full"><span>What counts as a payable event? <small>(the exact rule you pay on)</small></span><textarea name="payable_definition" placeholder="e.g. A lead with valid name, phone and email in the US, age 25+, not a duplicate in 30 days. Calls over 90 seconds."></textarea></label>
+  </div>
+</fieldset>
+
+<fieldset><legend><em>Step 2</em>Your business</legend>
+<div class="grid">
+  <label class="f"><span>Company name <span class="req">*</span></span><input name="company" required autocomplete="organization"></label>
+  <label class="f">Website<input name="website" placeholder="https://" autocomplete="url"></label>
+  <label class="f">Industry<select name="vertical"><option value="">Choose…</option><option>Legal</option><option>Insurance</option><option>Home services</option><option>Solar / energy</option><option>Finance / lending</option><option>Debt relief / tax</option><option>Health / medical</option><option>Education</option><option>Jobs / careers</option><option>Ecommerce</option><option>Software / SaaS</option><option>Travel</option><option>Real estate / mortgage</option><option>Automotive</option><option>Other</option></select></label>
+  <label class="f">Product or service you want customers for<input name="product" placeholder="e.g. Car accident case reviews"></label>
+  <label class="f full"><span>What does your business do? <small>(2–3 sentences)</small></span><textarea name="description"></textarea></label>
+  <label class="f full">Who is your ideal customer?<textarea name="ideal_customer" placeholder="Age, location, situation, need…"></textarea></label>
+  <label class="f"><span>Where can customers be? <small>(countries, states)</small></span><input name="geos" placeholder="US: all states except NY"></label>
+  <label class="f">Hours you can take leads / calls<input name="hours" placeholder="Mon–Fri 9–6 ET, or 24/7"></label>
+  <label class="f"><span>What's a customer worth to you? <small>(optional)</small></span><input name="customer_value" placeholder="Avg sale or lifetime value"></label>
+  <label class="f"><span>Who else do you buy from today? <small>(optional)</small></span><input name="current_sources" placeholder="Google Ads, other networks…"></label>
+</div>
+</fieldset>
+
+<fieldset><legend><em>Step 3</em>Traffic &amp; tracking</legend>
+  <span class="lbl">Traffic you allow <small>(leave blank if any is fine)</small></span>
+  <div class="chips" id="tr">
+    <label><input type="checkbox" value="Search">Search</label><label><input type="checkbox" value="Social">Social (Meta, TikTok)</label><label><input type="checkbox" value="Native">Native</label>
+    <label><input type="checkbox" value="Display">Display</label><label><input type="checkbox" value="Email">Email</label><label><input type="checkbox" value="SMS">SMS</label>
+    <label><input type="checkbox" value="Push">Push</label><label><input type="checkbox" value="Content / SEO">Content / SEO</label><label><input type="checkbox" value="Call / IVR">Call / IVR</label>
+    <label><input type="checkbox" value="Incentivized">Incentivized</label>
+  </div>
+  <div class="grid" style="margin-top:14px">
+    <label class="f full"><span>Anything we can't do? <small>(brand bidding, claims, words to avoid…)</small></span><textarea name="restrictions"></textarea></label>
+    <label class="f">How do you track results?<select name="tracking"><option value="">Choose…</option><option>Postback / server-to-server</option><option>Pixel on thank-you page</option><option>Everflow / affiliate platform</option><option>Call tracking platform</option><option>We send a daily report</option><option>Not sure: help us set it up</option></select></label>
+    <label class="f"><span>Tracking platform <small>(optional)</small></span><input name="tracking_platform" placeholder="Everflow, Ringba, HasOffers…"></label>
+    <label class="f">How should we deliver leads?<select name="delivery"><option value="">Choose…</option><option>To our landing page (we capture)</option><option>Posted to our CRM / API</option><option>Live call transfer</option><option>Email</option><option>Not sure</option></select></label>
+    <label class="f"><span>Landing page or offer link <small>(optional)</small></span><input name="offer_url" placeholder="https://"></label>
+  </div>
+</fieldset>
+
+<fieldset><legend><em>Step 4</em>Contact &amp; billing</legend>
+<div class="grid">
+  <label class="f"><span>Your name <span class="req">*</span></span><input name="contact_name" required autocomplete="name"></label>
+  <label class="f">Title<input name="title" autocomplete="organization-title"></label>
+  <label class="f"><span>Email <span class="req">*</span></span><input name="email" type="email" required autocomplete="email"></label>
+  <label class="f">Phone<input name="phone" type="tel" autocomplete="tel"></label>
+  <label class="f full">Street address<input name="address1" autocomplete="address-line1"></label>
+  <label class="f">Suite / unit<input name="address2" autocomplete="address-line2"></label>
+  <label class="f">City<input name="city" autocomplete="address-level2"></label>
+  <label class="f">State<input name="state" autocomplete="address-level1"></label>
+  <label class="f">ZIP<input name="zip" autocomplete="postal-code"></label>
+  <label class="f">Country<input name="country" autocomplete="country-name" placeholder="United States"></label>
+  <label class="f"><span>Billing contact email <small>(if different)</small></span><input name="billing_email" type="email"></label>
+  <label class="f"><span>Billing phone <small>(optional)</small></span><input name="billing_phone" type="tel"></label>
+  <label class="f">Payment terms you want<select name="payment_terms"><option value="">Choose…</option><option>Prepay</option><option>Weekly</option><option>Net 15</option><option>Net 30</option><option>Net 45</option><option>Net 60</option></select></label>
+  <label class="f">When do you want to start?<select name="start"><option value="">Choose…</option><option>Right away</option><option>Within 2 weeks</option><option>This month</option><option>Next quarter</option><option>Just exploring</option></select></label>
+  <label class="f full">How did you hear about us?<input name="heard_from"></label>
+  <label class="f full">Anything else we should know?<textarea name="notes"></textarea></label>
+</div>
+</fieldset>
+
+<input class="hp" name="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+<label class="agree"><input type="checkbox" id="agree"><span>I'm authorized to submit this for my company. I agree to the <a href="/terms.html" target="_blank">Terms of Use</a> and <a href="/privacy.html" target="_blank">Privacy Policy</a>, and Intent Calls may contact me by email or phone about this request. Submitting is not a contract: rates, caps and terms are final only in a signed insertion order.</span></label>
+<button id="go" disabled>Send my sign-up</button>
+<p id="m" class="msg"></p>
+</form>
+<div id="done" class="done" hidden><b>Got it. Thank you.</b><br>We'll review your sign-up within one business day and email you an insertion order with your rates, caps and tracking setup. Questions? Reply to that email.</div>
+</main>
+<footer><div class="w"><span>© 2026 Intent Calls, LLC</span><span class="sp"></span><a href="/">Home</a><a href="/partners/apply.html">Become a partner</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a></div>
+<div class="w" style="font-size:12px;color:var(--mut);padding-bottom:22px">Results vary by offer, budget and market; we don't guarantee volume or performance. We pay publishers only on what advertisers pay us, and we screen traffic for fraud. Your information is used to evaluate and set up your account as described in our Privacy Policy. To stop emails from us, reply "unsubscribe" or use the link in any email.</div></footer>
+<script>
+const f=document.getElementById("f"),go=document.getElementById("go"),m=document.getElementById("m");
+const RL={CPL:["Per lead","$ per lead"],CPA:["Per sale","$ per sale"],CPCall:["Per call","$ per call"],CPC:["Per click","$ per click"],RevShare:["Revenue share","% of revenue"],CPM:["Per 1,000 views","$ per 1,000"]};
+const keep={};
+function drawRates(){const box=document.getElementById("rates");box.querySelectorAll("input").forEach(i=>keep[i.name]=i.value);
+  box.innerHTML=[...document.querySelectorAll("#pm input:checked")].map(i=>{const k=i.value,[t,ph]=RL[k];
+    return `<div class="rate"><b>${t}</b><label class="f">Rate<input name="rate_${k}" placeholder="${ph}" value="${(keep["rate_"+k]||"").replace(/"/g,"&quot;")}"></label><label class="f"><span>Rule <small>(optional)</small></span><input name="rule_${k}" placeholder="${k==="CPCall"?"e.g. 90+ seconds":"e.g. US only, no duplicates"}" value="${(keep["rule_"+k]||"").replace(/"/g,"&quot;")}"></label></div>`}).join("")}
+document.querySelectorAll("#pm input").forEach(i=>i.onchange=drawRates);
+document.getElementById("agree").onchange=e=>go.disabled=!e.target.checked;
+f.onsubmit=async e=>{e.preventDefault();m.textContent="";m.className="msg";
+  const d=Object.fromEntries(new FormData(f));d.agree=document.getElementById("agree").checked;
+  d.pay_models=[...document.querySelectorAll("#pm input:checked")].map(i=>i.value);
+  d.rates=Object.fromEntries(d.pay_models.map(k=>[k,{rate:d["rate_"+k]||"",rule:d["rule_"+k]||""}]));
+  d.pay_models.forEach(k=>{delete d["rate_"+k];delete d["rule_"+k]});
+  d.traffic_allowed=[...document.querySelectorAll("#tr input:checked")].map(i=>i.value);
+  const bad=!d.pay_models.length?"Pick at least one way you'd like to pay (Step 1).":!d.company.trim()?"Add your company name.":!d.contact_name.trim()?"Add your name.":!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email.trim())?"Add a valid email.":"";
+  if(bad){m.textContent=bad;m.className="msg err";return}
+  go.disabled=true;go.textContent="Sending…";
+  try{const r=await fetch("https://hobdvsauyrtekgsyzlvm.supabase.co/rest/v1/rpc/submit_advertiser_application",{method:"POST",headers:{apikey:"sb_publishable_zbx64WJUmbpWDnI3Kmy4nQ_WZi1zajL","content-type":"application/json"},body:JSON.stringify({p:d})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||"Something went wrong. Please try again.")}
+    f.hidden=true;document.getElementById("done").hidden=false;window.scrollTo(0,0)}
+  catch(err){m.textContent=err.message;m.className="msg err";go.disabled=false;go.textContent="Send my sign-up"}};
+</script>
+</body></html>
