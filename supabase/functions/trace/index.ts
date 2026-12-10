@@ -10,7 +10,13 @@ const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 
 function startUrl(o: any) {
   const kw = (o.default_kw || "").trim();
-  return o.base_url + "?click_id=trace-test" + (kw ? "&kw=" + encodeURIComponent(kw).replace(/%2B/g, "+").replace(/%2C/g, ",").replace(/%20/g, "+") : "") + "&utm_term=P000_trace";
+  const kwq = kw ? encodeURIComponent(kw).replace(/%2B/g, "+").replace(/%2C/g, ",").replace(/%20/g, "+") : "";
+  if (/\{\w+\}/.test(o.base_url)) {
+    const m: Record<string, string> = { click_id: "trace-test", partner_id: "P000", utm_term: "P000_trace", kw: kwq };
+    return o.base_url.replace(/\{(\w+)\}/g, (_: string, k: string) => k === "kw" ? kwq : encodeURIComponent(m[k] ?? ""));
+  }
+  const sep = o.base_url.includes("?") ? "&" : "?";
+  return o.base_url + sep + "click_id=trace-test" + (kw ? "&kw=" + kwq : "") + "&utm_term=P000_trace";
 }
 async function follow(start: string) {
   const hops: { url: string; status: number; via: string }[] = [];

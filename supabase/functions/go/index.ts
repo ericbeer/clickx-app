@@ -31,7 +31,14 @@ Deno.serve(async (req) => {
   if (data.type === "offer") {
     const kw = q.get("kw") ?? data.kw;
     const utm = data.partner_id + "_" + (sub(1) ?? "");
-    dest = data.base_url + "?click_id=" + data.click_id + (kw ? "&kw=" + encodeURIComponent(kw).replace(/%2B/g, "+").replace(/%2C/g, ",").replace(/%20/g, "+") : "") + "&utm_term=" + encodeURIComponent(utm);
+    const kwq = kw ? encodeURIComponent(kw).replace(/%2B/g, "+").replace(/%2C/g, ",").replace(/%20/g, "+") : "";
+    if (/\{\w+\}/.test(data.base_url)) {
+      // Offer URL with placeholders, e.g. https://adv.com/c?sub1={click_id}&sub2={partner_id}
+      dest = fill(data.base_url.replace(/\{kw\}/g, "\u0000KW\u0000"), { click_id: data.click_id, partner_id: data.partner_id, s1: sub(1) ?? "", s2: sub(2) ?? "", s3: sub(3) ?? "", s4: sub(4) ?? "", s5: sub(5) ?? "", utm_term: utm }).replace(/\u0000KW\u0000/g, kwq);
+    } else {
+      const sep = data.base_url.includes("?") ? "&" : "?";
+      dest = data.base_url + sep + "click_id=" + data.click_id + (kw ? "&kw=" + kwq : "") + "&utm_term=" + encodeURIComponent(utm);
+    }
   } else {
     dest = fill(data.custom_url, { click_id: data.click_id, partner_id: data.partner_id, s1: sub(1) ?? "", s2: sub(2) ?? "", s3: sub(3) ?? "", s4: sub(4) ?? "", s5: sub(5) ?? "" });
   }
