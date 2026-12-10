@@ -711,7 +711,7 @@ async function composeEmail({kind,partner_id,email,onDone}){const ov=document.cr
     close({ok:true,to:r.data.to})}}
 
 /* ---------- Messages (admin / manager): one thread per partner, every email and message in and out ---------- */
-let MSHOW="needs",MSEL=null;const MTOP=["Question","New offers","Get approved","Payments","Tracking / links","Ad units","Other"];
+let MSHOW="all",MSEL=null;const MTOP=["Question","New offers","Get approved","Payments","Tracking / links","Ad units","Other"];
 const stripHtml=h=>(h||"").replace(/<style[\s\S]*?<\/style>/gi,"").replace(/<br\s*\/?>/gi,"\n").replace(/<\/p>/gi,"\n\n").replace(/<[^>]+>/g,"").replace(/&nbsp;/g," ").replace(/&amp;/g,"&").replace(/&#39;/g,"'").replace(/&quot;/g,'"').trim();
 async function messagesView(){const el=$("v-messages");el.innerHTML=`<p class="mut">Loading…</p>`;
   const [a,b,c]=await Promise.all([sb.from("partner_messages").select("*").order("received_at",{ascending:false}).limit(500),sb.from("sent_emails").select("*").order("sent_at",{ascending:false}).limit(500),sb.from("portal_messages").select("*").order("at",{ascending:false}).limit(1000)]);
