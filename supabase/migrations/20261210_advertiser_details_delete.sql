@@ -20,3 +20,4 @@ create policy adv_contracts_admin_del on storage.objects for delete using (bucke
 -- portal_messages: two-way partner <-> team messages (also emailed); mark_messages_read(); functions send-email, message, trace
 -- ad_pages.category (industry) default 'General'
 -- keyword_research table + offer_value(p_days) RPC (Keyword research page)
+-- set_research_login / research_status RPCs; keyword_research.cpc; function kw-research (DataForSEO keywords_for_keywords)
