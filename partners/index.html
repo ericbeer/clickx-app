@@ -701,8 +701,8 @@ async function composeEmail({kind,partner_id,email,onDone}){const ov=document.cr
   const {data,error}=await sb.functions.invoke("send-email",{body:{kind,partner_id,email,preview:true}});
   if(error||data?.error){ov.firstChild.innerHTML=`<p class="err">${esc(error?.message||data.error)}</p><button class="ghost cx">Close</button>`;ov.querySelector(".cx").onclick=()=>close();return}
   ov.firstChild.innerHTML=`<b style="font-size:18px">${kind==="team_invite"?"Team invite":"Sign-in invite"}</b> <span class="mut" style="font-size:13px">nothing sends until you press Send</span>
-    <div style="display:grid;gap:10px;margin-top:12px"><label>To<input value="${esc(data.to)}" disabled></label><label>Subject<input class="cs" value="${esc(data.subject)}" maxlength="200"></label>
-    <label>Message <span class="mut" style="font-weight:400;font-size:12px">{link} becomes the "Sign in to your portal" button</span><textarea class="cb" rows="14" style="width:100%;font:14px/1.5 inherit">${esc(data.body)}</textarea></label></div>
+    <div style="display:grid;gap:10px;margin-top:12px"><label style="display:grid;gap:4px">To<input value="${esc(data.to)}" disabled style="width:100%"></label><label style="display:grid;gap:4px">Subject<input class="cs" value="${esc(data.subject)}" maxlength="200" style="width:100%"></label>
+    <label style="display:grid;gap:4px">Message <span class="mut" style="font-weight:400;font-size:12px">{link} becomes the "Sign in to your portal" button</span><textarea class="cb" rows="14" style="width:100%;font:14px/1.5 inherit">${esc(data.body)}</textarea></label></div>
     <div class="bar" style="margin-top:10px"><button class="cgo">Send</button><button class="ghost cx">Cancel</button><span class="msg"></span><span class="sp"></span><span class="mut" style="font-size:12px">From partners@mail.clickxtech.com · replies come back to Messages · sent as ${esc(myEmail)}</span></div>`;
   ov.querySelector(".cx").onclick=()=>close();
   ov.querySelector(".cgo").onclick=async e=>{const b=e.target,m=ov.querySelector(".msg");b.disabled=true;m.textContent="Sending…";
