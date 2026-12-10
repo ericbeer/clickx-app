@@ -217,6 +217,7 @@ async function boot(){
     else{const s=document.createElement("select");s.id="asp";s.style.cssText="margin-left:8px;max-width:14em";s.title="See the portal exactly as a partner sees it";s.innerHTML=`<option value="">View as partner…</option>`+livePartners().map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (${esc(p.id)})</option>`).join("");
       $("who").after(s);s.onchange=()=>{if(s.value)location.assign(location.pathname+"?as="+encodeURIComponent(s.value)+"#mine")}}}
   buildNav(AS?"partner":role,tabs);
+  if(!AS&&role==="admin")sb.from("advertiser_applications").select("id",{count:"exact",head:true}).eq("status","pending").then(r=>{if(r.count)setBadge("adv",r.count)},()=>{});
   if(!AS&&(role==="admin"||role==="manager"))sb.from("unit_drafts").select("id",{count:"exact",head:true}).eq("status","submitted").then(r=>{if(r.count)setBadge("units",r.count)},()=>{});
   addEventListener("hashchange",route);setRange(0);route();
 }
@@ -379,7 +380,16 @@ async function links(){
 }
 
 /* ---------- advertisers ---------- */
+const PMN={CPL:"Per lead",CPA:"Per sale",CPCall:"Per call",CPC:"Per click",RevShare:"Revenue share",CPM:"Per 1,000 views"};
+function advSignup(a,d){d=d||{};const kv=(k,v)=>v&&String(v).trim()?`<div><span class="mut">${k}</span> ${esc(v)}</div>`:"";
+  const rates=(a.pay_models||[]).map(k=>`<span class="tag" style="display:inline-block;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:2px 10px;margin:2px 4px 2px 0"><b>${esc(PMN[k]||k)}</b> ${esc(d.rates?.[k]?.rate||"")}${d.rates?.[k]?.rule?` <span class="mut">· ${esc(d.rates[k].rule)}</span>`:""}</span>`).join("");
+  return `<div style="font-size:13px;line-height:1.55;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 18px">
+    <div style="grid-column:1/-1">${rates}</div>${kv("Budget",d.monthly_budget)}${kv("Caps",d.caps)}${kv("Payable event",d.payable_definition)}${kv("Industry",a.vertical)}${kv("Product",d.product)}
+    ${kv("What they do",a.description||d.description)}${kv("Ideal customer",d.ideal_customer)}${kv("Geos",d.geos)}${kv("Hours",d.hours)}${kv("Customer value",d.customer_value)}${kv("Buys from",d.current_sources)}
+    ${kv("Traffic allowed",(d.traffic_allowed||[]).join(", ")||"Any")}${kv("Restrictions",d.restrictions)}${kv("Tracking",[d.tracking,d.tracking_platform].filter(Boolean).join(" · "))}${kv("Lead delivery",d.delivery)}
+    ${kv("Offer link",d.offer_url)}${kv("Terms wanted",d.payment_terms)}${kv("Start",d.start)}${kv("Heard from",d.heard_from)}${kv("Notes",d.notes)}</div>`}
 async function advView(){const el=$("v-adv");
+  const {data:AAPPS}=await sb.from("advertiser_applications").select("*").eq("status","pending").order("created_at",{ascending:false});setBadge("adv",(AAPPS||[]).length);
   const {data,error}=await sb.rpc("admin_report",{p_start:$("d1").value,p_end:$("d2").value});
   if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
   const A={};data.forEach(r=>{const k=r.advertiser_id||"—";const a=(A[k]??={id:k,name:r.advertiser_name||"Custom URLs (no advertiser)",c:0,p:0,g:0,pay:0,net:0,aff:{}});
@@ -392,12 +402,20 @@ async function advView(){const el=$("v-adv");
   el.innerHTML=`<h1>${m$(T.g)} owed to us by advertisers</h1>
   <div class="figs"><div><b>${m$(T.g)}</b><span>advertisers owe ClickX</span></div><div><b class="pay">${m$(T.pay)}</b><span>ClickX owes affiliates</span></div><div><b class="net">${m$(T.net)}</b><span>ClickX keeps</span></div></div>
   <div class="scroll"><table style="min-width:760px"><thead><tr><th>Advertiser → affiliate</th><th>Clicks</th><th>Paid clicks</th><th>Owed to us</th><th>We owe affiliate</th><th>ClickX net</th></tr></thead><tbody>${h||'<tr><td colspan="6" class="mut">No traffic in this range.</td></tr>'}</tbody></table></div>
+  ${(AAPPS||[]).length?`<h2>New advertiser sign-ups (${AAPPS.length})</h2><p class="mut" style="font-size:13px">From <a href="/advertisers/" target="_blank">intentcalls.com/advertisers</a>. Approve adds them as an advertiser with everything they told us; then send their insertion order.</p>
+  <div class="scroll"><table style="min-width:860px"><thead><tr><th style="text-align:left">Company · contact</th><th style="text-align:left">Pays us</th><th>Signed up</th><th>Decision</th></tr></thead><tbody>${AAPPS.map(a=>{const ex=open.has("aa"+a.id);return `<tr data-aapp="${a.id}"><td style="text-align:left"><button class="plus aa-x">${ex?"−":"+"}</button><b>${esc(a.company)}</b>${a.website?` · <a href="${esc(/^https?:/i.test(a.website)?a.website:"https://"+a.website)}" target="_blank" rel="noopener">${esc(a.website.replace(/^https?:\/\//,""))}</a>`:""}<br><span class="mut" style="font-size:13px">${esc(a.contact_name)}${a.title?", "+esc(a.title):""} · ${esc(a.email)}${a.phone?" · "+esc(a.phone):""}</span></td><td style="text-align:left;font-size:13px">${(a.pay_models||[]).map(k=>`<b>${esc(PMN[k]||k)}</b> ${esc(a.details?.rates?.[k]?.rate||"")}`).join("<br>")}${a.details?.monthly_budget?`<br><span class="mut">${esc(a.details.monthly_budget)}/mo</span>`:""}</td><td style="font-size:13px">${new Date(a.created_at).toLocaleDateString()}<br><span class="mut">${esc(a.vertical||"")}</span></td><td><button class="aa-ok" style="min-height:32px;padding:4px 12px">Approve</button> <button class="ghost aa-no" style="min-height:32px;padding:4px 12px">Reject</button><div class="msg"></div></td></tr>${ex?`<tr class="sub"><td colspan="4" style="text-align:left;white-space:normal">${advSignup(a,a.details)}</td></tr>`:""}`}).join("")}</tbody></table></div>`:`<p class="mut" style="font-size:13px;margin-top:18px">Advertiser sign-up page: <a href="/advertisers/" target="_blank">intentcalls.com/advertisers</a>. New sign-ups show here and are emailed to you and Jimmy.</p>`}
   <h2>Advertisers</h2>
   <div class="card"><div class="bar" style="margin:0"><label>Advertiser ID<input id="ai" value="${esc(nextAdvId())}"></label><label>Name<input id="an" placeholder="Advertiser name"></label><label>Company (legal name)<input id="ac"></label><label>Billing email<input id="ae" type="email"></label><label>Terms<input id="at" placeholder="Net 30"></label><label>Our share %<input id="ar" class="num" type="number"></label><button id="aadd">Add advertiser</button><span id="amsg" class="msg"></span></div><p class="mut" style="font-size:13px;margin:6px 0 0">After adding, press + on its row for address, phones and contracts.</p></div>
   <div class="scroll"><table style="min-width:760px"><thead><tr><th>ID</th><th>Name</th><th>Company</th><th>Contact</th><th>Terms</th><th>Our share</th><th>Offers</th><th>Contract</th></tr></thead><tbody>${advertisers.filter(a=>ADVARCH||a.status!=="archived").map(advRow).join("")}</tbody></table></div>
   ${advertisers.some(a=>a.status==="archived")?`<p><button class="ghost" id="aarch">${ADVARCH?"Hide":"Show"} archived (${advertisers.filter(a=>a.status==="archived").length})</button></p>`:""}`;
   el.querySelectorAll(".plus[data-a]").forEach(b=>b.onclick=()=>{const k="a"+b.dataset.a;open.has(k)?open.delete(k):open.add(k);advView()});
   if($("aarch"))$("aarch").onclick=()=>{ADVARCH=!ADVARCH;advView()};
+  el.querySelectorAll("tr[data-aapp]").forEach(tr=>{const id=+tr.dataset.aapp,msg=tr.querySelector(".msg");
+    tr.querySelector(".aa-x").onclick=()=>{const k="aa"+id;open.has(k)?open.delete(k):open.add(k);advView()};
+    tr.querySelector(".aa-ok").onclick=async()=>{msg.textContent="Approving…";const {data:aid,error}=await sb.rpc("approve_advertiser_application",{p_app:id});
+      if(error){msg.textContent=error.message;return}logA("advertiser.approve_signup",aid,{application:id});open.add("ad"+aid);const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];await advView();$("amsg").textContent=aid+" added from the sign-up. Upload the signed contract on its row."};
+    tr.querySelector(".aa-no").onclick=async()=>{const b=tr.querySelector(".aa-no");if(!b.dataset.c){b.dataset.c=1;b.textContent="Confirm reject";return}
+      const {error}=await sb.from("advertiser_applications").update({status:"rejected",reviewed_by:myEmail,reviewed_at:new Date().toISOString()}).eq("id",id);if(error)msg.textContent=error.message;else{logA("advertiser.reject_signup",id,null);advView()}}});
   const reloadAdv=async()=>{const a=await sb.from("advertisers").select("*").order("id");advertisers=a.data||[];await advView()};
   $("aadd").onclick=async()=>{const id=$("ai").value.trim().toUpperCase(),name=$("an").value.trim();if(!id||!name){$("amsg").textContent="ID and name are required.";return}
     const r=await sb.from("advertisers").insert({id,name,company:$("ac").value.trim()||null,contact_email:$("ae").value.trim()||null,payment_terms:$("at").value.trim()||null,rev_share_pct:$("ar").value===""?null:+$("ar").value,status:"active"});
@@ -427,6 +445,7 @@ function advRow(a){const ex=open.has("ad"+a.id),nO=offers.filter(o=>o.advertiser
     <b style="font-size:14px">Contact</b><div class="bar">${f("contact_name","Contact name")}${f("contact_email","Billing email","","email")}${f("phone","Phone(s)","Office, mobile")}</div>
     <b style="font-size:14px">Address</b><div class="bar">${f("address1","Street")}${f("address2","Suite / unit")}${f("city","City")}${f("state","State")}${f("zip","ZIP")}${f("country","Country","USA")}</div>
     <div class="bar"><label style="flex:1">Notes<input data-af="notes" value="${esc(a.notes||"")}" placeholder="Anything to remember about this advertiser"></label></div>
+    ${a.profile?`<details style="margin:6px 0 10px"><summary style="cursor:pointer;font-weight:600;font-size:14px">From their sign-up${a.profile.applied_at?` <span class="mut" style="font-weight:400">· ${new Date(a.profile.applied_at).toLocaleDateString()}</span>`:""}</summary><div style="margin-top:6px">${advSignup(a,a.profile)}</div></details>`:""}
     <b style="font-size:14px">Contracts</b> <span class="mut" style="font-size:13px">private, admins only</span>
     <div>${C.map(c=>`<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><button class="ghost av-view" data-p="${esc(c.path)}" style="min-height:30px;padding:2px 10px">Open</button><span>${esc(c.name)}</span><span class="mut" style="font-size:12px">${new Date(c.uploaded_at).toLocaleDateString()}</span><button class="ghost av-rm" data-p="${esc(c.path)}" style="min-height:28px;padding:1px 8px">Remove</button></div>`).join("")||'<p class="mut" style="font-size:13px;margin:4px 0">No contract uploaded yet.</p>'}
     <label class="ghost" style="display:inline-flex;flex-direction:row;gap:6px;align-items:center;cursor:pointer;margin-top:4px">+ Upload contract (PDF, Word, image)<input type="file" class="av-up" multiple accept=".pdf,.doc,.docx,.png,.jpg,.jpeg" style="display:none"></label></div>
