@@ -86,5 +86,5 @@ Deno.serve(async (req) => {
   if (!bot) {
     await sb.from("unit_events").insert(units.map((u: any) => ({ imp_id: imp, page_id: page.id, unit_id: u.unit, ad_id: u.ad, partner_id: pid, layout, src, kind: "served" })));
   }
-  return json({ imp, page: page.id, layout, headline: page.headline || "What are you looking for?", thanks: src === "embed" && page.show_thanks, units });
+  return json({ imp, page: page.id, layout, headline: page.headline || "What are you looking for?", thanks: src === "embed" && page.show_thanks, style: page.style || {}, units });
 });

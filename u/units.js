@@ -50,6 +50,19 @@
     /* F articles */
     ".F .g{display:flex;flex-direction:column;gap:8px}.F .t{display:flex;gap:12px;align-items:center;padding-bottom:10px;border-bottom:1px solid #e5e7eb}.F .t:hover .tt{color:#1d4ed8}.F .ic{width:60px;height:60px}.F .cat{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em}.F .hd{display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid #111827;padding-bottom:8px}.F h2{font-family:Georgia,'Source Serif 4',serif}";
 
+  /* Optional page style: {accent,bg,text,size:sm|md|lg|xl,radius:square|rounded|pill} */
+  var HEX = /^#[0-9a-fA-F]{6}$/;
+  function styleCss(st) {
+    st = st || {}; var c = "", k = { sm: 0.88, md: 1, lg: 1.15, xl: 1.3 }[st.size] || 1;
+    if (k !== 1) c += "h2{font-size:" + Math.round(24 * k) + "px!important}.tt{font-size:" + Math.round(15 * k) + "px!important}.B .tt{font-size:" + Math.round(17 * k) + "px!important}.st{font-size:" + Math.round(12 * k) + "px!important}.C .t,.D .t{font-size:" + Math.round(17 * k) + "px!important}.C .t{min-height:" + Math.round(58 * k) + "px}.lbl,.ft{font-size:" + Math.round(11 * k) + "px}";
+    var a = HEX.test(st.accent || "") ? st.accent : "";
+    if (a) c += ".C .t{background:" + a + "!important}.ic{background:" + a + "1f!important;color:" + a + "!important}.A .t:hover,.D .t:hover{border-color:" + a + "}.D .bar i{background:" + a + "}.E .n,.F .cat{color:" + a + "!important}.B .t{color:" + a + "}.E .hot{background:" + a + ";color:#fff}";
+    if (HEX.test(st.bg || "")) c += ".w{background:" + st.bg + "!important;border-radius:16px}.D .card{background:" + st.bg + "}";
+    if (HEX.test(st.text || "")) c += ".w,h2,.tt{color:" + st.text + "!important}.C .t .tt{color:#fff!important}";
+    var r = { square: 0, rounded: 14, pill: 999 }[st.radius];
+    if (r != null) c += ".t,.ic,.sb{border-radius:" + Math.min(r, r === 999 ? 999 : r) + "px!important}" + (r === 999 ? ".A .t,.F .t{border-radius:22px!important}.ic{border-radius:50%!important}" : "");
+    return c;
+  }
   function tiles(L, d) {
     return d.units.map(function (u, i) {
       var t = TINT[i % 6], a = ' href="' + esc(u.href) + '" rel="sponsored noopener" data-u="' + u.unit + '"';
@@ -64,7 +77,7 @@
   }
   function render(el, d, preview) {
     var L = d.layout, head = esc(d.headline);
-    var ty = d.thanks ? '<div class=ty><span class=ck>' + svg("check", 20, 3) + "</span><span><b>You're all set!</b>Thanks — we got your info.</span></div>" : "";
+    var st0 = d.style || {}, ty = d.thanks ? '<div class=ty><span class=ck>' + svg("check", 20, 3) + "</span><span><b>" + esc(st0.ty_title || "You're all set!") + "</b>" + esc(st0.ty_text || "Thanks — we got your info.") + "</span></div>" : "";
     var g = '<div class=g>' + tiles(L, d) + "</div>", top;
     if (L === "B") top = ty + '<div class=sb>' + svg("search", 18) + "Related searches</div><div class=lbl>Sponsored searches</div>" + g;
     else if (L === "C") top = ty + "<h2>" + (d.thanks ? "Before you go…" : head) + '</h2><div class="st ctr">Pick a topic to see today\'s top options.</div><div class="lbl ctr">Sponsored</div>' + g;
@@ -73,7 +86,7 @@
     else if (L === "F") top = ty + '<div class=hd><h2>Recommended for you</h2><span class=lbl>Sponsored</span></div>' + g;
     else top = ty + "<div class=lbl>Sponsored · Trending today</div><h2>" + head + '</h2><div class=st style="font-size:14px">Tap a topic to explore options.</div>' + g;
     var root = el.shadowRoot || el.attachShadow({ mode: "open" });
-    root.innerHTML = "<style>" + CSS + "</style><div class='w " + L + "' role=region aria-label='Sponsored links'>" + top + "<div class=ft>Ads · Sponsored links</div></div>";
+    root.innerHTML = "<style>" + CSS + styleCss(d.style) + "</style><div class='w " + L + "' role=region aria-label='Sponsored links'>" + top + "<div class=ft>Ads · Sponsored links</div></div>";
     if (preview) { root.querySelectorAll("a").forEach(function (a) { a.removeAttribute("href"); a.style.cursor = "inherit"; }); return; }
     track(root, d.imp);
   }

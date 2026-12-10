@@ -10,3 +10,9 @@ create policy adv_contracts_admin_ins on storage.objects for insert with check (
 create policy adv_contracts_admin_del on storage.objects for delete using (bucket_id='advertiser-contracts' and is_admin());
 -- delete_advertiser(p_id): admin only; refuses if any offer uses the advertiser.
 -- delete_partner(p_id): admin only; refuses if the partner has any clicks; clears links, ad pages, unit drafts.
+
+-- Applied live 2026-12-10 (later):
+-- ad_pages.style jsonb (accent,bg,text,size,radius,ty_title,ty_text) cleaned by _unit_style(); partner drafts carry style through _unit_clean/_unit_review/my_unit_editor
+-- team.perms jsonb: which portal pages an account manager sees (null = all); team_self_read policy
+-- _discrepancy / admin_discrepancy: our revenue vs advertiser reports (status over/under/missing/ok)
+-- discrepancy_alerts table + take_discrepancy_alerts(); cron 'discrepancy-check-hourly' (:15) calls functions/discrepancy-alerts which emails admins
