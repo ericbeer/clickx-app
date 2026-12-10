@@ -354,7 +354,7 @@ async function links(){
       out.innerHTML=(data.traces||[]).map(t=>`<div style="margin:8px 0"><b>${t.position?"Row "+t.position+" · ":""}${esc(t.label)}${t.weight!=null?" · "+t.weight+"%":""}</b>
         <ol style="margin:4px 0 0 18px;padding:0">${t.hops.map((h,i)=>`<li style="word-break:break-all;margin:2px 0"><span class="mut">${esc(h.via)}${h.status?" · "+h.status:""}</span><br>${i===t.hops.length-1?"<b>":""}<a href="${esc(h.url)}" target="_blank" rel="noopener noreferrer">${esc(h.url)}</a>${i===t.hops.length-1?"</b>":""}</li>`).join("")}</ol>
         <p style="margin:4px 0 0"><b class="net">Final URL:</b> <code style="word-break:break-all">${esc(t.final||"—")}</code> ${t.final?copyBtn(t.final,"Copy"):""}</p></div>`).join("")+`<p class="mut" style="font-size:12px;margin:4px 0 0">Traced with a test click ID (trace-test) from our server. Some advertisers send different destinations by country, device or time, so a real visitor can land somewhere else.</p>`;
-      wireCopy(out)}};
+      wireCopy(out)};
     const oidC=+c.dataset.oid,dests=[...c.querySelectorAll(".dest")];
     /* row 1 = main offer: always 100% minus the other rows; a redirect row shows its partner-credit controls */
     const rebalance=edited=>{let others=0;dests.slice(1).forEach(r=>{const w=r.querySelector(".dw");if(!r.querySelector(".dt").value)w.value=0;let v=Math.max(0,Math.round(+w.value||0));
