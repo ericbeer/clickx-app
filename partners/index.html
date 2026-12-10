@@ -314,6 +314,27 @@ function drawReport(){const P=role==="partner";const el=$("v-"+(P?"mine":"report
   el.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>{const k=b.dataset.x;open.has(k)?open.delete(k):open.add(k);drawReport()});
 }
 
+/* ---------- offer details (new offer + edit) ---------- */
+const PAYT=["Rev share","CPC","CPL","CPA","CPS","Other"];
+function offerForm(o,isNew){o=o||{};
+  const f=(k,l,ph="",fx="")=>`<label${fx?` style="flex:${fx}"`:""}>${l}<input data-of="${k}" value="${esc(o[k]??"")}" placeholder="${esc(ph)}"></label>`;
+  const advDef=o.advertiser_id||advertisers.find(a=>a.status!=="archived")?.id;
+  return `<b style="font-size:14px">Offer</b><div class="bar">${f("name","Offer name *","e.g. Home Insurance Quotes","2")}${isNew?`<label>Advertiser *<select data-of="advertiser_id">${advertisers.filter(a=>a.status!=="archived"||a.id===o.advertiser_id).map(a=>`<option value="${esc(a.id)}" ${a.id===advDef?"selected":""}>${esc(a.name)} (${esc(a.id)})</option>`).join("")}</select></label>`:""}${f("category","Category / vertical","Insurance")}${isNew?`<label>Status<select data-of="status"><option>active</option><option>paused</option></select></label>`:""}</div>
+  <b style="font-size:14px">Tracking</b><div class="bar">${f("base_url","Offer URL from the advertiser *","https://… (add {click_id} where they want our click ID)","3")}${f("default_kw","Default keywords","car+insurance,cheap+car+insurance","2")}</div>
+  <p class="mut" style="font-size:12px;margin:-4px 0 8px">If the URL has no {click_id}, we add <code>?click_id=…&amp;kw=…&amp;utm_term=…</code> to the end. Placeholders you can use: {click_id} {partner_id} {kw} {s1}–{s5} {utm_term}.</p>
+  <b style="font-size:14px">Payout &amp; rules</b><div class="bar"><label>Payout type<select data-of="payout_type"><option value="">—</option>${PAYT.map(t=>`<option ${o.payout_type===t?"selected":""}>${t}</option>`).join("")}</select></label>${f("payout","What the advertiser pays us","75% rev share / $0.30 per click")}${f("geos","Countries","US")}${f("devices","Devices","All")}${f("caps","Caps","Daily / monthly limits")}</div>
+  <div class="bar">${f("traffic_allowed","Traffic allowed","Search, social, native, email","1")}${f("traffic_not_allowed","Not allowed","Incent, brand bidding, adult","1")}</div>
+  <div class="bar">${f("adv_offer_id","Advertiser's offer / campaign ID","")}${f("ob_campaign_id","OfferBucks campaign ID (OfferBucks only)","")}${f("landing_preview_url","Preview / landing page","https://")}</div>
+  <div class="bar">${f("description","Description","What the offer is and who it's for","1")}</div>
+  <div class="bar">${f("notes","Notes","Anything to remember (private, admins only)","1")}</div>`}
+function readOfferForm(box){const v={};box.querySelectorAll("[data-of]").forEach(i=>{const t=i.value.trim();v[i.dataset.of]=t===""?null:t});
+  if(v.default_kw)v.default_kw=v.default_kw.replace(/\s*,\s*/g,",").replace(/\s+/g,"+");
+  if(!v.name)return {err:"Give the offer a name."};
+  if("advertiser_id" in v&&!v.advertiser_id)return {err:"Pick an advertiser (add one on the Advertisers page first)."};
+  if(!v.base_url||!/^https:\/\/\S+$/.test(v.base_url))return {err:"The offer URL must start with https://"};
+  if(v.landing_preview_url&&!/^https?:\/\//.test(v.landing_preview_url))return {err:"The preview link must start with https://"};
+  return {v}}
+
 /* ---------- offers & links ---------- */
 async function links(){
   const el=$("v-links");
@@ -328,15 +349,37 @@ async function links(){
     const split=d.filter(x=>(x.target_offer_id||x.custom_url)&&x.weight>0).map(x=>x.custom_url?"Custom "+x.weight:(x.target_offer_id+" "+x.weight)).join(" / ");
     let h=`<tr><td style="text-align:left;white-space:nowrap"><input type="checkbox" class="xo" data-o="${o.id}" ${XSEL.has(o.id)?"checked":""} aria-label="Select offer ${o.id}" style="margin-right:10px;vertical-align:middle"><button class="plus" data-o="${o.id}">${ex?"−":"+"}</button><b>${o.id}</b> · ${esc(o.name)}</td><td style="text-align:left" class="mut">${esc(split)}</td><td style="text-align:left"><code>${esc(link(o.id,sel))}</code> <button class="ghost cp" data-u="${esc(link(o.id,sel))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`;
     if(ex)h+=`<tr class="sub"><td colspan="3" style="text-align:left;padding-left:44px"><div class="card" data-oid="${o.id}" style="margin:6px 0;background:var(--bg)">
-      <div class="bar" style="margin:0 0 6px"><label>Advertiser<select class="oa">${advertisers.map(a=>`<option value="${esc(a.id)}" ${a.id===o.advertiser_id?"selected":""}>${esc(a.name)} (${esc(a.id)})</option>`).join("")}</select></label></div>${role==="admin"?`<div class="paybar" style="margin:0 0 10px"><b>Destination</b> <span class="mut" style="font-size:13px">the advertiser link our redirect sends to</span><br><code style="word-break:break-all">${esc(o.base_url||"—")}</code> <button class="ghost tr-go" style="min-height:30px;padding:3px 10px">Trace to final URL</button><div class="tr-out" style="font-size:13px"></div></div>`:""}<b>Where offer ${o.id} sends traffic</b> <span class="mut" style="font-size:13px">up to 4 destinations; % are shares of clicks. Row 1 is the main offer and takes whatever the others don't. Admins only: partners never see this.</span>
+      <div class="bar" style="margin:0 0 6px"><label>Advertiser<select class="oa">${advertisers.map(a=>`<option value="${esc(a.id)}" ${a.id===o.advertiser_id?"selected":""}>${esc(a.name)} (${esc(a.id)})</option>`).join("")}</select></label></div>${role==="admin"?`<div class="paybar" style="margin:0 0 10px"><b>Destination</b> <span class="mut" style="font-size:13px">the advertiser link our redirect sends to</span><br><code style="word-break:break-all">${esc(o.base_url||"—")}</code> <button class="ghost tr-go" style="min-height:30px;padding:3px 10px">Trace to final URL</button><div class="tr-out" style="font-size:13px"></div></div><details class="od" ${open.has("od"+o.id)?"open":""} style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:600">Offer details <span class="mut" style="font-weight:400;font-size:13px">${esc([o.category,o.payout,o.geos].filter(Boolean).join(" · ")||"name, URL, payout, rules")}</span></summary><div class="odf" style="margin-top:8px">${offerForm(o,false)}<div class="bar"><button class="od-sv">Save details</button><span class="msg od-m"></span></div></div></details>`:""}<b>Where offer ${o.id} sends traffic</b> <span class="mut" style="font-size:13px">up to 4 destinations; % are shares of clicks. Row 1 is the main offer and takes whatever the others don't. Admins only: partners never see this.</span>
       ${d.map(x=>`<div class="dest" data-pos="${x.position}"><b>${x.position}</b><select class="dt"><option value="">— none —</option>${oopt(x.target_offer_id)}<option value="url" ${x.custom_url?"selected":""}>Custom URL…</option></select><input class="du" placeholder="https://… use {click_id} {partner_id} {s1}" value="${esc(x.custom_url||"")}" ${x.custom_url?"":"hidden"}><input class="dk" placeholder="keywords (optional)" value="${esc(x.kw||"")}" ${x.custom_url?"hidden":""}><label style="display:flex;gap:4px;align-items:center;font-size:13px"><input class="dw num" type="number" min="0" max="100" value="${x.weight||0}" ${x.position===1?'readonly title="Auto: 100% minus the other rows"':""}>%</label>
         <div class="redir" style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13px;margin:2px 0 8px 22px"><span class="mut">Redirect: partner credit</span><label style="display:flex;gap:5px;align-items:center;font-weight:400"><input type="checkbox" class="pv" ${x.partner_visible?"checked":""}> Show in partner's reporting</label><label style="display:flex;gap:5px;align-items:center;font-weight:400">Partner gets <input class="ps num" type="number" min="0" max="100" step="1" value="${+x.partner_share_pct||0}" style="width:5em" ${x.partner_visible?"":"disabled"}>% of this revenue</label></div></div>`).join("")}
       <div class="bar"><span class="mut" style="font-size:13px">Total <b class="tot">${d.reduce((a,x)=>a+(+x.weight||0),0)}</b>%</span><span class="sp"></span><label style="flex-direction:row;display:flex;gap:6px;align-items:center">Status<select class="os"><option ${o.status==="active"?"selected":""}>active</option><option ${o.status==="paused"?"selected":""}>paused</option></select></label><button class="sv">Save</button><span class="msg"></span></div></div></td></tr>`;
     return h};
   el.innerHTML=`<h1>Offers &amp; links</h1><p class="mut">Every partner link is <code>${esc(SHORT_BASE)}{offer ID}/{partner ID}</code>. Partners add <code>?s1=…</code> through <code>s5</code>. Press + on an offer to change where it sends traffic: rotate up to 4 destinations, split by %, or point to any URL.</p>
+  ${role==="admin"?(open.has("newoffer")?`<div class="card" id="nof" style="margin:8px 0 14px"><h2 style="margin:0 0 4px;font-size:18px">New offer</h2><p class="mut" style="font-size:13px;margin:0 0 10px">It gets the next offer ID and every partner's tracking link right away. Partners only ever see the offer name.</p>${offerForm(null,true)}<div class="bar"><button id="nof-sv">Create offer</button><button class="ghost" id="nof-x">Cancel</button><span class="msg" id="nof-m"></span></div></div>`:`<div class="bar" style="margin:0 0 6px"><button id="nof-open">+ New offer</button></div>`):""}
   <div class="bar"><label for="lbp">Show links for<select id="lbp">${popt}</select></label><span class="sp"></span><button id="xexp">Export selected to sheet</button><button class="ghost" id="xcpy">Copy selected</button><span class="msg" id="xmsg"></span></div>
   <div class="scroll"><table style="min-width:900px"><thead><tr><th style="text-align:left"><label style="display:inline-flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="xall"> Check all</label> &nbsp; Offer</th><th style="text-align:left">Sends to (offer %)</th><th style="text-align:left">Tracking link for this partner</th></tr></thead><tbody>${offers.map(row).join("")}</tbody></table></div>`;
   $("lbp").onchange=links;
+  if($("nof-open"))$("nof-open").onclick=()=>{open.add("newoffer");links()};
+  if($("nof-x"))$("nof-x").onclick=()=>{open.delete("newoffer");links()};
+  if($("nof-sv"))$("nof-sv").onclick=async()=>{const m=$("nof-m"),b=$("nof-sv");const r=readOfferForm($("nof"));if(r.err){m.textContent=r.err;return}
+    if(offers.some(o=>o.name.trim().toLowerCase()===r.v.name.toLowerCase())){m.textContent="An offer with that name already exists.";return}
+    b.disabled=true;m.textContent="Creating…";
+    const nx=await sb.rpc("next_offer_id");if(nx.error){m.textContent=nx.error.message;b.disabled=false;return}
+    const id=+nx.data;const row={...r.v,id,status:r.v.status||"active",created_by:(await sb.auth.getUser()).data.user?.id||null};
+    const ins=await sb.from("offers").insert(row).select().single();
+    if(ins.error){m.textContent=ins.error.message;b.disabled=false;return}
+    const d=await sb.from("offer_destinations").insert({offer_id:id,position:1,target_offer_id:id,weight:100,partner_visible:true,partner_share_pct:0});
+    if(d.error){m.textContent="Offer saved, but its link isn't routed yet: "+d.error.message;b.disabled=false;return}
+    offers.push(ins.data);offers.sort((a,c)=>a.id-c.id);logA("offer.create",id,{name:row.name,advertiser:row.advertiser_id});
+    open.delete("newoffer");open.add("o"+id);links();
+    setTimeout(()=>{const c=document.querySelector(`.card[data-oid="${id}"]`);if(c){c.scrollIntoView({block:"center"});const mm=c.querySelector(".msg:not(.od-m)");if(mm)mm.textContent=`Offer ${id} created and live. Every partner's link: ${SHORT_BASE}${id}/{partner ID}`}},50)};
+  el.querySelectorAll("details.od").forEach(dt=>dt.ontoggle=()=>{const k="od"+dt.closest(".card").dataset.oid;dt.open?open.add(k):open.delete(k)});
+  el.querySelectorAll(".od-sv").forEach(b=>b.onclick=async()=>{const c=b.closest(".card"),oid=+c.dataset.oid,m=c.querySelector(".od-m");const r=readOfferForm(c.querySelector(".odf"));if(r.err){m.textContent=r.err;return}
+    const o=offers.find(x=>x.id===oid);const before={};Object.keys(r.v).forEach(k=>{if((o[k]??null)!==r.v[k])before[k]=[o[k]??null,r.v[k]]});
+    if(!Object.keys(before).length){m.textContent="No changes.";return}
+    m.textContent="Saving…";const u=await sb.from("offers").update(r.v).eq("id",oid);
+    if(u.error){m.textContent=u.error.message;return}Object.assign(o,r.v);logA("offer.update",oid,before);m.textContent="Saved. Live now.";
+    c.closest("tr").previousElementSibling.querySelector("td").lastChild.textContent=" · "+o.name;});
   const syncAll=()=>{const a=$("xall");a.checked=offers.length>0&&offers.every(o=>XSEL.has(o.id));a.indeterminate=!a.checked&&offers.some(o=>XSEL.has(o.id));$("xmsg").textContent=XSEL.size?XSEL.size+" selected":""};
   el.querySelectorAll(".xo").forEach(b=>b.onchange=()=>{b.checked?XSEL.add(+b.dataset.o):XSEL.delete(+b.dataset.o);syncAll()});
   $("xall").onchange=()=>{const on=$("xall").checked;offers.forEach(o=>on?XSEL.add(o.id):XSEL.delete(o.id));el.querySelectorAll(".xo").forEach(b=>b.checked=on);syncAll()};syncAll();
