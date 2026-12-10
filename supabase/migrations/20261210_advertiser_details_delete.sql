@@ -19,3 +19,4 @@ create policy adv_contracts_admin_del on storage.objects for delete using (bucke
 -- sent_emails: every email we send (who, when, to, subject, body; live sign-in links never stored)
 -- portal_messages: two-way partner <-> team messages (also emailed); mark_messages_read(); functions send-email, message, trace
 -- ad_pages.category (industry) default 'General'
+-- keyword_research table + offer_value(p_days) RPC (Keyword research page)
