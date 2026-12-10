@@ -14,7 +14,8 @@ const m$ = (v: unknown) => "$" + (+(v ?? 0)).toFixed(2);
 Deno.serve(async (req) => {
   const t = new URL(req.url).searchParams.get("t");
   const { data: tok } = await sb.from("settings").select("value").eq("key", "cron_token").maybeSingle();
-  if (!t || t !== (tok?.value as string[])?.[0]) return new Response("forbidden", { status: 403 });
+  const want = Array.isArray(tok?.value) ? tok?.value[0] : tok?.value;
+  if (!t || !want || t !== want) return new Response("forbidden", { status: 403 });
   const { data, error } = await sb.rpc("take_discrepancy_alerts");
   if (error) return Response.json({ error: error.message }, { status: 500 });
   const rows = (data || []) as any[];
