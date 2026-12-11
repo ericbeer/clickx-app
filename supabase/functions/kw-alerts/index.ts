@@ -44,13 +44,12 @@ async function send(to: string[], subject: string, html: string) {
 async function load(id: number) {
   const { data: r } = await sb.from("keyword_requests").select("*").eq("id", id).maybeSingle();
   if (!r) return null;
-  const [{ data: p }, { data: par }, { data: off }, { data: parents }] = await Promise.all([
+  const [{ data: p }, { data: par }, { data: parents }] = await Promise.all([
     sb.from("partners").select("id,name,company,email").eq("id", r.partner_id).maybeSingle(),
     sb.from("offers").select("id,name,payout,geos").eq("id", r.parent_offer_id).maybeSingle(),
-    r.offer_id ? sb.from("offers").select("id,name").eq("id", r.offer_id).maybeSingle() : Promise.resolve({ data: null }),
     sb.from("offers").select("id,name").eq("status", "active").is("parent_offer_id", null).is("owner_partner_id", null).order("id"),
   ]);
-  return { r, p, par, off, parents: parents || [] };
+  return { r, p, par, parents: parents || [] };
 }
 
 const shell = (title: string, inner: string) => `<div style="font:15px/1.5 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#121212;max-width:560px">
@@ -118,7 +117,7 @@ Deno.serve(async (req) => {
       const x = await load(id);
       if (!x) return json({ error: "Request not found." }, 404);
       return json({ status: x.r.status, keyword: x.r.keyword, partner: x.p ? { id: x.p.id, name: x.p.name, company: x.p.company } : { id: x.r.partner_id },
-        parent: x.par, parents: x.parents, offer_id: x.r.offer_id, admin_note: x.r.admin_note, created_at: x.r.created_at });
+        parent: x.par, parents: x.parents, offer_id: x.r.parent_offer_id, admin_note: x.r.admin_note, created_at: x.r.created_at });
     }
     if (body.action === "approve" || body.action === "reject") {
       const parent = body.parent ? +body.parent : null;
