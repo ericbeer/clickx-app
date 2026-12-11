@@ -1,5 +1,6 @@
 // Send an email from the admin after the sender has seen and (optionally) edited it.
-// POST {kind:"invite"|"team_invite", partner_id?, email?, subject, body, preview?}
+// POST {kind:"invite"|"email"|"team_invite", partner_id?, email?, subject, body, preview?}
+//  - "email" is any partner email (picked from Saved messages); {link} is optional there
 //  - preview:true  -> returns the default subject/body for that person (nothing sent)
 //  - otherwise     -> makes a one-time sign-in link, puts it where {link} is, sends via Resend,
 //                     and logs who sent what in sent_emails (also activity_log).
@@ -25,13 +26,15 @@ const DEFAULTS: Record<string, (name: string) => { subject: string; body: string
   }),
 };
 
+DEFAULTS.email = (name) => ({ subject: "A note from Intent Calls", body: `Hi ${name || "there"},\n\n\n\nThe Intent Calls team` });
+
 function toHtml(body: string, link: string) {
   const parts = body.split(/\n{2,}/).map((p) => {
     if (p.trim() === "{link}") return `<p style="margin:22px 0"><a href="${esc(link)}" style="display:inline-block;background:#c2410c;color:#fff;text-decoration:none;font-weight:bold;padding:13px 24px;border-radius:8px">Sign in to your portal</a></p>`;
     return `<p style="margin:0 0 14px">${esc(p).replace(/\{link\}/g, `<a href="${esc(link)}">sign-in link</a>`).replace(/(https?:\/\/[^\s<]+)/g, (u) => `<a href="${u}">${u.replace(/^https?:\/\//, "")}</a>`).replace(/\n/g, "<br>")}</p>`;
   }).join("");
   return `<div style="font:15px/1.55 Arial,sans-serif;color:#111;max-width:560px">${parts}
-  <p style="font-size:12px;color:#6b7280;margin-top:26px">This sign-in link works once. If it has expired, go to <a href="${PORTAL}">intentcalls.com/partners</a> and type your email to get a new code.<br>Intent Calls, LLC · <a href="https://intentcalls.com/partners/agreement.html">Partner agreement</a> · <a href="https://intentcalls.com/terms.html">Terms</a> · <a href="https://intentcalls.com/privacy.html">Privacy</a></p></div>`;
+  <p style="font-size:12px;color:#6b7280;margin-top:26px">${link ? `This sign-in link works once. If it has expired, go to <a href="${PORTAL}">intentcalls.com/partners</a> and type your email to get a new code.<br>` : `You can reply to this email or answer in your <a href="${PORTAL}">partner portal</a>.<br>`}Intent Calls, LLC · <a href="https://intentcalls.com/partners/agreement.html">Partner agreement</a> · <a href="https://intentcalls.com/terms.html">Terms</a> · <a href="https://intentcalls.com/privacy.html">Privacy</a></p></div>`;
 }
 
 Deno.serve(async (req) => {
@@ -43,11 +46,11 @@ Deno.serve(async (req) => {
   const [{ data: isAdm }, { data: isMgr }] = await Promise.all([user.rpc("is_admin"), user.rpc("is_manager")]);
   if (!me || (!isAdm && !isMgr)) return json({ error: "Not allowed" }, 403);
   const b = await req.json().catch(() => ({}));
-  const kind = b.kind === "team_invite" ? "team_invite" : "invite";
+  const kind = b.kind === "team_invite" ? "team_invite" : b.kind === "email" ? "email" : "invite";
   if (kind === "team_invite" && !isAdm) return json({ error: "Admins only" }, 403);
 
   let to = "", name = "", pid: string | null = null;
-  if (kind === "invite") {
+  if (kind !== "team_invite") {
     const { data: p } = await svc.from("partners").select("id,name,email,account_manager").eq("id", String(b.partner_id || "")).maybeSingle();
     if (!p) return json({ error: "No such partner" }, 404);
     if (!isAdm && (p.account_manager || "").toLowerCase() !== me) return json({ error: "Not your partner" }, 403);
@@ -63,14 +66,17 @@ Deno.serve(async (req) => {
 
   const subject = String(b.subject || def.subject).slice(0, 200);
   const body = String(b.body || def.body).slice(0, 8000);
-  if (!body.includes("{link}")) return json({ error: "Keep {link} in the message: that's where the sign-in button goes." }, 400);
+  if (kind !== "email" && !body.includes("{link}")) return json({ error: "Keep {link} in the message: that's where the sign-in button goes." }, 400);
+  if (/\[[A-Z][A-Z0-9 /_-]*\]/.test(subject + " " + body)) return json({ error: "Fill in the [BRACKETED] parts first: " + ((subject + " " + body).match(/\[[A-Z][A-Z0-9 /_-]*\]/g) || []).slice(0, 4).join(", ") }, 400);
 
-  // One-time sign-in link (creates the account on first invite)
+  // One-time sign-in link (creates the account on first invite), only when the message has {link}
   let link = "";
-  let g = await svc.auth.admin.generateLink({ type: "magiclink", email: to, options: { redirectTo: PORTAL } });
-  if (g.error) g = await svc.auth.admin.generateLink({ type: "invite", email: to, options: { redirectTo: PORTAL } });
-  if (g.error || !g.data?.properties?.action_link) return json({ error: "Couldn't make a sign-in link: " + (g.error?.message || "unknown") }, 500);
-  link = g.data.properties.action_link;
+  if (body.includes("{link}")) {
+    let g = await svc.auth.admin.generateLink({ type: "magiclink", email: to, options: { redirectTo: PORTAL } });
+    if (g.error) g = await svc.auth.admin.generateLink({ type: "invite", email: to, options: { redirectTo: PORTAL } });
+    if (g.error || !g.data?.properties?.action_link) return json({ error: "Couldn't make a sign-in link: " + (g.error?.message || "unknown") }, 500);
+    link = g.data.properties.action_link;
+  }
 
   const html = toHtml(body, link);
   const { data: k } = await svc.from("app_secrets").select("value").eq("key", "resend_api_key").maybeSingle();
@@ -78,11 +84,11 @@ Deno.serve(async (req) => {
   const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({ from: FROM, to: [to], subject, html, reply_to: "partners@mail.clickxtech.com" }) });
   const rj: any = await r.json().catch(() => ({}));
-  const stored = html.split(esc(link)).join(PORTAL + "#signin-link-hidden").split(link).join(PORTAL + "#signin-link-hidden"); // never store a live sign-in link
+  const stored = link ? html.split(esc(link)).join(PORTAL + "#signin-link-hidden").split(link).join(PORTAL + "#signin-link-hidden") : html; // never store a live sign-in link
   const row = { sent_by: me, sent_by_role: isAdm ? "admin" : "manager", kind, partner_id: pid, to_email: [to], subject, html: stored, text_body: body,
     status: r.ok ? "sent" : "failed", resend_id: rj?.id || null, error: r.ok ? null : JSON.stringify(rj).slice(0, 500) };
   const { data: ins } = await svc.from("sent_emails").insert(row).select("id").single();
-  await svc.from("activity_log").insert({ actor_email: me, actor_role: row.sent_by_role, action: kind === "invite" ? "invite.email" : "team.invite", target: pid || to,
-    details: { email: to, subject, ok: r.ok, sent_email_id: ins?.id, edited: body !== def.body || subject !== def.subject }, source: "app" });
+  await svc.from("activity_log").insert({ actor_email: me, actor_role: row.sent_by_role, action: kind === "invite" ? "invite.email" : kind === "email" ? "email.partner" : "team.invite", target: pid || to,
+    details: { email: to, subject, ok: r.ok, sent_email_id: ins?.id, edited: body !== def.body || subject !== def.subject, template: b.template || null }, source: "app" });
   return r.ok ? json({ ok: true, id: ins?.id, to }) : json({ error: "Email service refused it", detail: rj }, 502);
 });
