@@ -739,17 +739,48 @@ async function marginView(){const el=$("v-margin");el.innerHTML=`<p class="mut">
 /* ---------- email composer: see and edit before anything sends ---------- */
 async function composeEmail({kind,partner_id,email,onDone}){const ov=document.createElement("div");
   ov.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99;display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto";
-  ov.innerHTML=`<div class="card" style="max-width:640px;width:100%;background:var(--bg);margin:0"><b style="font-size:18px">${kind==="team_invite"?"Team invite":"Sign-in invite"}</b><p class="mut">Loading…</p></div>`;document.body.appendChild(ov);
+  const ttl=kind==="team_invite"?"Team invite":"Sign-in invite";
+  ov.innerHTML=`<div class="card" style="max-width:640px;width:100%;background:var(--bg);margin:0"><b style="font-size:18px">${ttl}</b><p class="mut">Loading…</p></div>`;document.body.appendChild(ov);
   const close=r=>{ov.remove();onDone&&onDone(r||{ok:false})};ov.onclick=e=>{if(e.target===ov)close()};
   const {data,error}=await sb.functions.invoke("send-email",{body:{kind,partner_id,email,preview:true}});
   if(error||data?.error){ov.firstChild.innerHTML=`<p class="err">${esc(error?.message||data.error)}</p><button class="ghost cx">Close</button>`;ov.querySelector(".cx").onclick=()=>close();return}
-  ov.firstChild.innerHTML=`<b style="font-size:18px">${kind==="team_invite"?"Team invite":"Sign-in invite"}</b> <span class="mut" style="font-size:13px">nothing sends until you press Send</span>
-    <div style="display:grid;gap:10px;margin-top:12px"><label style="display:grid;gap:4px">To<input value="${esc(data.to)}" disabled style="width:100%"></label><label style="display:grid;gap:4px">Subject<input class="cs" value="${esc(data.subject)}" maxlength="200" style="width:100%"></label>
-    <label style="display:grid;gap:4px">Message <span class="mut" style="font-weight:400;font-size:12px">{link} becomes the "Sign in to your portal" button</span><textarea class="cb" rows="14" style="width:100%;font:14px/1.5 inherit">${esc(data.body)}</textarea></label></div>
-    <div class="bar" style="margin-top:10px"><button class="cgo">Send</button><button class="ghost cx">Cancel</button><span class="msg"></span><span class="sp"></span><span class="mut" style="font-size:12px">From partners@mail.clickxtech.com · replies come back to Messages · sent as ${esc(myEmail)}</span></div>`;
-  ov.querySelector(".cx").onclick=()=>close();
-  ov.querySelector(".cgo").onclick=async e=>{const b=e.target,m=ov.querySelector(".msg");b.disabled=true;m.textContent="Sending…";
-    const r=await sb.functions.invoke("send-email",{body:{kind,partner_id,email,subject:ov.querySelector(".cs").value,body:ov.querySelector(".cb").value}});
+  let TPL=data.templates||[],cur=data.template_id||null;const V=data.vars||{},adm=role==="admin";
+  const fill=t=>String(t||"").replace(/\{(first_name|name|company|my_name)\}/g,(_,k)=>V[k]||"");
+  // turn this person's real values back into placeholders so a saved template works for everyone
+  const unfill=t=>{const real={name:V.name!=="there",first_name:V.first_name!=="there",company:V.company!=="your company",my_name:true};
+    Object.entries(V).filter(([k,v])=>v&&real[k]).sort((x,y)=>y[1].length-x[1].length).forEach(([k,v])=>{t=t.split(v).join("{"+k+"}")});return t};
+  const opts=()=>TPL.map(t=>`<option value="${esc(t.id)}" ${t.id===cur?"selected":""}>${esc(t.name)}${t.is_default?" ★ default":""}</option>`).join("")+(cur?"":`<option value="" selected>Custom message</option>`);
+  ov.firstChild.innerHTML=`<b style="font-size:18px">${ttl}</b> <span class="mut" style="font-size:13px">nothing sends until you press Send</span>
+    <div style="display:grid;gap:10px;margin-top:12px">
+    <label style="display:grid;gap:4px">Message template<select class="ct" style="width:100%">${opts()}</select></label>
+    <label style="display:grid;gap:4px">To<input value="${esc(data.to)}" disabled style="width:100%"></label><label style="display:grid;gap:4px">Subject<input class="cs" value="${esc(data.subject)}" maxlength="200" style="width:100%"></label>
+    <label style="display:grid;gap:4px">Message <span class="mut" style="font-weight:400;font-size:12px">{link} becomes the "Sign in to your portal" button · {guide} becomes a "how it works" link</span><textarea class="cb" rows="16" style="width:100%;font:14px/1.5 inherit">${esc(data.body)}</textarea></label></div>
+    ${adm?`<div class="bar" style="margin-top:8px;font-size:13px"><button class="ghost t-up" style="min-height:30px;padding:3px 10px">Save changes to this template</button><button class="ghost t-new" style="min-height:30px;padding:3px 10px">Save as new template</button><button class="ghost t-def" style="min-height:30px;padding:3px 10px">Make default</button><button class="ghost t-del" style="min-height:30px;padding:3px 10px;color:var(--red)">Delete template</button><span class="msg t-m"></span></div>
+    <div class="t-nf" hidden style="margin-top:6px"><div class="bar" style="margin:0"><label>New template name<input class="t-nn" placeholder="e.g. Partner invite: holiday" maxlength="80"></label><button class="t-ns">Save template</button><button class="ghost t-nx">Cancel</button></div></div>
+    <p class="mut" style="font-size:12px;margin:4px 0 0">Saved templates use {first_name}, {name}, {company} and {my_name} so they fill in for whoever you invite. Edits you make here for one person are swapped back automatically when you save.</p>`:""}
+    <div class="bar" style="margin-top:10px"><button class="cgo">Send</button><button class="ghost cx">Cancel</button><span class="msg cm"></span><span class="sp"></span><span class="mut" style="font-size:12px">From ${esc(V.my_name||"")} · partners@mail.clickxtech.com · replies come back to Messages · sent as ${esc(myEmail)}</span></div>`;
+  const q=c=>ov.querySelector(c),tm=t=>{const m=q(".t-m");if(m)m.textContent=t};
+  const redraw=()=>{q(".ct").innerHTML=opts();const d=q(".t-def"),x=q(".t-del"),u=q(".t-up");const t=TPL.find(t=>t.id===cur);if(u)u.disabled=!cur;if(x)x.disabled=!cur;if(d)d.disabled=!cur||t?.is_default};redraw();
+  const reload=async()=>{const r=await sb.from("email_templates").select("id,name,subject,body,is_default,sort").eq("kind",kind).eq("archived",false).order("sort").order("created_at");if(!r.error)TPL=r.data||[];redraw()};
+  q(".ct").onchange=e=>{const t=TPL.find(t=>t.id===e.target.value);if(!t)return;cur=t.id;q(".cs").value=fill(t.subject);q(".cb").value=fill(t.body);tm("");redraw()};
+  if(adm){
+    q(".t-up").onclick=async()=>{const t=TPL.find(t=>t.id===cur);if(!t)return;if(!q(".cb").value.includes("{link}")){tm("Keep {link} in the message.");return}
+      const r=await sb.from("email_templates").update({subject:unfill(q(".cs").value),body:unfill(q(".cb").value),updated_by:myEmail,updated_at:new Date().toISOString()}).eq("id",cur);
+      if(r.error){tm(r.error.message);return}logA("template.save",t.name,{id:cur,kind});await reload();tm("Saved ✓ "+t.name)};
+    q(".t-new").onclick=()=>{q(".t-nf").hidden=false;q(".t-nn").focus()};q(".t-nx").onclick=()=>{q(".t-nf").hidden=true};
+    q(".t-ns").onclick=async()=>{const n=q(".t-nn").value.trim();if(!n){tm("Give it a name.");return}if(!q(".cb").value.includes("{link}")){tm("Keep {link} in the message.");return}
+      const r=await sb.from("email_templates").insert({kind,name:n,subject:unfill(q(".cs").value),body:unfill(q(".cb").value),sort:(TPL.length+1)*10,created_by:myEmail,updated_by:myEmail}).select("id").single();
+      if(r.error){tm(r.error.message);return}cur=r.data.id;logA("template.create",n,{id:cur,kind});q(".t-nf").hidden=true;q(".t-nn").value="";await reload();tm("Saved ✓ "+n)};
+    q(".t-def").onclick=async()=>{const t=TPL.find(t=>t.id===cur);if(!t)return;
+      let r=await sb.from("email_templates").update({is_default:false}).eq("kind",kind).eq("is_default",true);if(!r.error)r=await sb.from("email_templates").update({is_default:true}).eq("id",cur);
+      if(r.error){tm(r.error.message);return}logA("template.default",t.name,{id:cur,kind});await reload();tm(t.name+" is now the default")};
+    q(".t-del").onclick=async e=>{const t=TPL.find(t=>t.id===cur);if(!t)return;const b=e.target;if(!b.dataset.c){b.dataset.c=1;b.textContent="Confirm delete";return}
+      const r=await sb.from("email_templates").update({archived:true,is_default:false}).eq("id",cur);if(r.error){tm(r.error.message);return}
+      logA("template.delete",t.name,{id:cur,kind});cur=null;delete b.dataset.c;b.textContent="Delete template";await reload();tm("Deleted "+t.name+". Your message below is unchanged.")};
+  }
+  q(".cx").onclick=()=>close();
+  q(".cgo").onclick=async e=>{const b=e.target,m=q(".cm");b.disabled=true;m.textContent="Sending…";
+    const r=await sb.functions.invoke("send-email",{body:{kind,partner_id,email,template_id:cur,subject:q(".cs").value,body:q(".cb").value}});
     if(r.error||r.data?.error){b.disabled=false;let t=r.data?.error||r.error?.message;try{t=(await r.error?.context?.json())?.error||t}catch(x){}m.textContent=t;return}
     close({ok:true,to:r.data.to})}}
 
@@ -900,7 +931,7 @@ async function qualityView(){const el=$("v-quality");el.innerHTML=`<p class="mut
 
 /* ---------- activity log (admin) ---------- */
 let ACTF="";
-const ACTN={"invite.email":"Emailed sign-in invite","login.generate_password":"Generated password","login.create":"Created login","login.set_password":"Set new password","login.copy_details":"Copied login details","partner.save":"Saved partner","partner.status":"Changed partner status","auth.sign_in":"Signed in","auth.sign_out":"Signed out","auth.change_own_password":"Changed own password","view_as_partner":"Viewed as partner","links.export":"Exported links","links.copy":"Copied link","links.copy_selected":"Copied links","traffic.view_screenshot":"Opened screenshot","traffic.submit":"Submitted traffic source","traffic.delete":"Removed traffic source","quality.mark_seen":"Marked alerts seen","message.received":"Partner emailed us","message.open":"Opened message","margin.apply":"Changed pay (Margin planner)"};
+const ACTN={"invite.email":"Emailed sign-in invite","login.generate_password":"Generated password","login.create":"Created login","login.set_password":"Set new password","login.copy_details":"Copied login details","partner.save":"Saved partner","partner.status":"Changed partner status","auth.sign_in":"Signed in","auth.sign_out":"Signed out","auth.change_own_password":"Changed own password","view_as_partner":"Viewed as partner","links.export":"Exported links","links.copy":"Copied link","links.copy_selected":"Copied links","traffic.view_screenshot":"Opened screenshot","traffic.submit":"Submitted traffic source","traffic.delete":"Removed traffic source","quality.mark_seen":"Marked alerts seen","message.received":"Partner emailed us","message.open":"Opened message","margin.apply":"Changed pay (Margin planner)","template.save":"Edited message template","template.create":"Added message template","template.default":"Set default template","template.delete":"Deleted message template"};
 async function activityView(){const el=$("v-activity");el.innerHTML=`<p class="mut">Loading…</p>`;
   const end=new Date($("d2").value+"T12:00:00");end.setDate(end.getDate()+1);
   const {data,error}=await sb.from("activity_log").select("*").gte("at",$("d1").value).lt("at",iso(end)).order("at",{ascending:false}).limit(1000);
