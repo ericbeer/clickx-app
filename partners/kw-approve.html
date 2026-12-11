@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Approve Keyword Offer</title>
+<title>Approve Keyword</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,700&family=Inter:wght@400;600;700&display=swap">
 <style>
 :root{color-scheme:light;--ink:#121212;--mut:#555c61;--red:#e3120b;--grn:#127a3c;--ln:#d3dbdf}
@@ -34,12 +34,12 @@ async function show(){
   if(!r||!t){app.innerHTML="<h1>Link not valid</h1>";return}
   const d=await call({action:"view"});if(d.error){app.innerHTML=`<h1>Can't open this request</h1><p class="err">${esc(d.error)}</p>`;return}
   const head=`<h1>“${esc(d.keyword)}”</h1><p style="margin:0">${esc(d.partner.name||d.partner.id)} <span class="mut">${esc(d.partner.id)}${d.partner.company?" · "+esc(d.partner.company):""}</span></p>`;
-  if(d.status!=="pending"){app.innerHTML=head+`<p class="done">${d.status==="approved"?`✓ Already approved. Live as offer ${esc(d.offer_id)}.`:d.status==="rejected"?"Sent back"+(d.admin_note?`: “${esc(d.admin_note)}”`:"."):"Withdrawn."}</p>`;return}
-  app.innerHTML=head+`<label for="par">Runs on (advertiser offer)</label><select id="par">${d.parents.map(o=>`<option value="${o.id}" ${o.id===d.parent?.id?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("")}</select>
-   <div class="bar"><button class="ok" id="ok">Approve &amp; create link</button><button class="ghost" id="no">Send back</button></div><p id="m" class="mut"></p>
+  if(d.status!=="pending"){app.innerHTML=head+`<p class="done">${d.status==="approved"?"✓ Already approved and rotating.":d.status==="rejected"?"Sent back"+(d.admin_note?`: “${esc(d.admin_note)}”`:"."):"Withdrawn."}</p>`;return}
+  app.innerHTML=head+`<label for="par">Rotates on this offer (their link only)</label><select id="par">${d.parents.map(o=>`<option value="${o.id}" ${o.id===d.parent?.id?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("")}</select>
+   <div class="bar"><button class="ok" id="ok">Approve</button><button class="ghost" id="no">Send back</button></div><p id="m" class="mut"></p>
    <div id="nb" hidden><label for="note">Why (the partner gets this by email)</label><textarea id="note" placeholder="e.g. That keyword isn't allowed on this campaign."></textarea><div class="bar"><button id="nosend">Send back to partner</button></div></div>`;
   const m=document.getElementById("m"),busy=b=>document.querySelectorAll("button,select").forEach(x=>x.disabled=b);
-  document.getElementById("ok").onclick=async()=>{busy(true);m.textContent="Creating the offer…";const x=await call({action:"approve",parent:+document.getElementById("par").value});if(x.error){m.textContent=x.error;m.className="err";busy(false);return}app.innerHTML=head+`<p class="done">✓ Approved. Live as offer ${esc(x.offer_id)}, and the partner has been emailed their link.</p>`};
+  document.getElementById("ok").onclick=async()=>{busy(true);m.textContent="Approving…";const x=await call({action:"approve",parent:+document.getElementById("par").value});if(x.error){m.textContent=x.error;m.className="err";busy(false);return}app.innerHTML=head+`<p class="done">✓ Approved. It's rotating on the partner's link for offer ${esc(x.offer_id)}, and they've been emailed.</p>`};
   document.getElementById("no").onclick=()=>{document.getElementById("nb").hidden=false;document.getElementById("note").focus()};
   document.getElementById("nosend").onclick=async()=>{busy(true);m.textContent="Sending…";const x=await call({action:"reject",note:document.getElementById("note").value.trim()});if(x.error){m.textContent=x.error;m.className="err";busy(false);return}app.innerHTML=head+`<p class="done">Sent back. The partner has been emailed your note.</p>`};
 }

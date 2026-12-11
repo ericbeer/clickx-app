@@ -65,15 +65,15 @@ async function alertAdmins(id: number, instant: boolean) {
   if (!x) return "skip";
   const who = x.p ? `${x.p.name} (${x.p.id})` : x.r.partner_id;
   if (instant) {
-    await send(ADMINS, `FYI: ${x.p?.name || x.r.partner_id} made keyword offer ${x.r.offer_id} “${x.r.keyword}”`, shell(`${esc(who)} made a keyword offer`,
-      `${big(x.r.keyword)}<p style="margin:0 0 10px">Runs on <b>${esc(x.par?.id)} · ${esc(x.par?.name)}</b> as offer <b>${esc(x.r.offer_id)}</b>. It's live now for this partner only.</p>
-      ${btn(PORTAL + "#links", "See it in Offers &amp; links")}<p style="font-size:13px;color:#555">This partner is set to instant keyword offers. To pause it, open the offer and set Status to paused.</p>`));
+    await send(ADMINS, `FYI: ${x.p?.name || x.r.partner_id} added keyword “${x.r.keyword}” to offer ${x.r.parent_offer_id}`, shell(`${esc(who)} added a keyword`,
+      `${big(x.r.keyword)}<p style="margin:0 0 10px">Now rotating on <b>${esc(x.par?.id)} · ${esc(x.par?.name)}</b>, on this partner's link only.</p>
+      ${btn(PORTAL + "#links", "See it in Offers &amp; links")}<p style="font-size:13px;color:#555">This partner is set to instant keywords. To pause it, press + on the offer in Offers &amp; links.</p>`));
   } else {
     if (x.r.status !== "pending") return "skip";
     const link = `${PORTAL}kw-approve.html?r=${id}&t=${await token(id)}`;
-    await send(ADMINS, `Approve? ${x.p?.name || x.r.partner_id} wants keyword “${x.r.keyword}”`, shell(`${esc(who)} wants a keyword offer`,
+    await send(ADMINS, `Approve? ${x.p?.name || x.r.partner_id} wants keyword “${x.r.keyword}”`, shell(`${esc(who)} wants to add a keyword`,
       `${big(x.r.keyword)}<p style="margin:0 0 14px">On <b>${esc(x.par?.id)} · ${esc(x.par?.name)}</b>${x.par?.payout ? ` · ${esc(x.par.payout)}` : ""}</p>
-      ${btn(link, "Approve or send back", "#127a3c")}<p style="font-size:13px;color:#555">Approving creates the offer and the partner's tracking link right away, and emails them the link.</p>`));
+      ${btn(link, "Approve or send back", "#127a3c")}<p style="font-size:13px;color:#555">Approving starts rotating it on this partner's link for the offer right away (their link doesn't change) and emails them.</p>`));
   }
   await sb.from("keyword_requests").update({ alerted_at: new Date().toISOString() }).eq("id", id);
   return "sent admins";
@@ -84,15 +84,15 @@ async function alertPartner(id: number) {
   if (!x || !x.p?.email || !["approved", "rejected"].includes(x.r.status) || x.r.instant) return "skip";
   const name = (x.p.name || "").split(" ")[0] || "there";
   if (x.r.status === "approved") {
-    const link = `${SHORT}${x.r.offer_id}/${x.p.id}?s1={placement}&s2={campaign}&s3={ad}`;
-    await send([x.p.email], `Your keyword offer is live: “${x.r.keyword}”`, shell(`You're approved, ${esc(name)}. Your link is ready.`,
-      `${big(x.r.keyword)}<p>Offer <b>${esc(x.r.offer_id)} · ${esc(x.off?.name || x.r.keyword)}</b> is live. Send traffic to this link:</p>
+    const link = `${SHORT}${x.r.parent_offer_id}/${x.p.id}?s1={placement}&s2={campaign}&s3={ad}`;
+    await send([x.p.email], `Approved: “${x.r.keyword}” is rotating on your link`, shell(`You're approved, ${esc(name)}.`,
+      `${big(x.r.keyword)}<p>It's now rotating on your link for <b>${esc(x.par?.id)} · ${esc(x.par?.name)}</b>. Your link hasn't changed:</p>
       <p style="font:600 15px/1.4 Menlo,Consolas,monospace;background:#f3f5f6;border:1px solid #d3dbdf;padding:12px;word-break:break-all">${esc(link)}</p>
       <p style="font-size:14px">Replace {placement}, {campaign} and {ad} with your own tracking values (s1–s5), or delete them.</p>
       ${x.r.admin_note ? `<p style="border-left:4px solid #2e6f8e;background:#eef3f6;padding:10px 12px">Note from Intent Calls: ${esc(x.r.admin_note)}</p>` : ""}
       ${btn(PORTAL + "#mylinks", "See all your links")}`));
   } else {
-    await send([x.p.email], `Keyword offer not approved: “${x.r.keyword}”`, shell(`We couldn't approve this one, ${esc(name)}`,
+    await send([x.p.email], `Keyword not approved: “${x.r.keyword}”`, shell(`We couldn't approve this one, ${esc(name)}`,
       `${big(x.r.keyword)}<p>We can't run this keyword on ${esc(x.par?.name || "that offer")} right now.</p>
       ${x.r.admin_note ? `<p style="border-left:4px solid #e3120b;background:#fdf0ef;padding:10px 12px"><b>Why:</b> ${esc(x.r.admin_note)}</p>` : ""}
       ${btn(PORTAL + "#mylinks", "Try another keyword")}<p style="font-size:13px;color:#555">Questions? Just reply to this email.</p>`));
