@@ -109,6 +109,7 @@ th.s{cursor:pointer}th.s:hover{color:var(--ink)}th.on{color:var(--ink)}
 .pvm .pvb{overflow:auto;background:#e5e7eb;padding:24px;flex:1;display:flex;justify-content:center}
 .pvm .pvf{background:#fff;color:#111;border-radius:10px;padding:24px 18px;width:100%;max-width:900px;transition:max-width .2s}.pvm .pvf.ph{max-width:390px;border:10px solid #111;border-radius:30px;padding:22px 12px}
 @media(max-width:700px){.dest{grid-template-columns:1fr}}
+.kwtag{display:inline-block;margin-left:6px;padding:0 6px;font-size:11px;font-weight:700;line-height:18px;background:#fff1d6;color:#7a4a00;border:1px solid #f0c36d;vertical-align:1px}
 </style></head>
 <body>
 <div id="login" class="login" hidden>
@@ -182,7 +183,10 @@ const ovRow=x=>`<div class="bar e-sr" style="margin:4px 0"><select class="e-so">
 const marginFrom=v=>v===""?null:Math.min(100,Math.max(0,100-(+v)));
 const livePartners=()=>partners.filter(p=>p.status!=="archived");
 const logA=(a,t,d)=>{try{sb.rpc("log_action",{p_action:a,p_target:t==null?null:String(t),p_details:d??null}).then(()=>{},()=>{})}catch(e){}};
-const asOffers=()=>{const p=partners.find(x=>x.id===AS);return p&&p.status!=="paused"?offers.filter(o=>o.status==="active").map(o=>({id:o.id,name:o.name})):[]};
+const asOffers=()=>{const p=partners.find(x=>x.id===AS);return p&&p.status!=="paused"?offers.filter(o=>o.status==="active"&&(!o.owner_partner_id||o.owner_partner_id===AS)).map(o=>({id:o.id,name:o.name,parent_offer_id:o.parent_offer_id,keyword:o.keyword})):[]};
+/* keyword offers: suggest the advertiser offer a keyword fits best (word overlap with its name + default keywords) */
+const kwWords=t=>new Set(String(t||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(w=>w.length>2&&!["the","and","for","near","best","online","with","how","what","cost","top"].includes(w)));
+const kwSuggest=(kw,list)=>{const cw=kwWords(kw);let best=null,sc=0;list.forEach(o=>{const ow=kwWords((o.name||"")+" "+String(o.default_kw||"").replace(/[+,]/g," "));let n=0;cw.forEach(w=>{if(ow.has(w))n+=2;else if([...ow].some(x=>x.slice(0,4)===w.slice(0,4)))n++});if(n>sc){sc=n;best=o}});return best};
 
 function markRange(days){document.querySelectorAll("[data-r]").forEach(x=>x.classList.toggle("on",days!=null&&+x.dataset.r===days))}
 function setRange(days){markRange(days);const e=new Date(),s=new Date();if(days===1){e.setDate(e.getDate()-1);s.setDate(s.getDate()-1)}else if(days>1)s.setDate(s.getDate()-(days-1));$("d1").value=iso(s);$("d2").value=iso(e);load()}
@@ -209,7 +213,7 @@ async function boot(){
   let tabs=role==="admin"?[["research","Keyword research"],["report","Report"],["ureport","Unit report"],["units","Ad units"],["margin","Margin planner"],["quality","Quality"],["adv","Advertisers"],["links","Offers & links"],["partners","Partners"],["recon","Discrepancy check"],["cre","Creatives"],["dash","Dashboard logins"],["messages","Messages"],["team","Team"],["activity","Activity"]]:role==="manager"?[["report","My partners"],["ureport","Unit report"],["units","Ad units"],["margin","Margin planner"],["quality","Quality"],["links","Offers & links"],["cre","Creatives"],["partners","Partners"],["messages","Messages"]]:[["mine","My earnings"],["mylinks","My links"],["myunits","Ad units"],["msgs","Messages"],["traffic","My traffic"],["cre","Creatives"]];
   if(role==="manager"){try{const pr=(await sb.from("team").select("perms").ilike("email",myEmail||session.user.email)).data?.[0]?.perms;if(Array.isArray(pr))tabs=tabs.filter(t=>t[0]==="report"||pr.includes(t[0]))}catch(e){}}
   if(role==="admin"||role==="manager"){const want=(new URLSearchParams(location.search).get("as")||"").toUpperCase();const pp=partners.find(x=>x.id===want);
-    if(pp){AS=pp.id;const real=role;role="partner";logA("view_as_partner",pp.id);const {data:td}=await sb.rpc("partner_terms_days");ME={id:pp.id,name:pp.name,company:pp.company,terms_accepted_at:pp.terms_accepted_at||new Date().toISOString(),pay_terms_days:td};
+    if(pp){AS=pp.id;const real=role;role="partner";logA("view_as_partner",pp.id);const {data:td}=await sb.rpc("partner_terms_days");ME={id:pp.id,name:pp.name,company:pp.company,terms_accepted_at:pp.terms_accepted_at||new Date().toISOString(),pay_terms_days:td,kw_offers:pp.kw_offers||"off"};
       tabs.splice(0,tabs.length,["mine","My earnings"],["mylinks","My links"],["myunits","Ad units"],["traffic","My traffic"],["cre","Creatives"]);$("who").textContent=pp.name+" · "+pp.id;
       const bar=document.createElement("div");bar.style.cssText="background:#fff4cc;border-bottom:2px solid #e0a100;padding:8px 16px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap";
       bar.innerHTML=`<b>Viewing as ${esc(pp.name)} (${esc(pp.id)})</b><span class="mut">This is exactly what the partner sees. Read only.</span><span class="sp" style="flex:1"></span><label style="display:flex;gap:6px;align-items:center">Switch partner<select id="asp">${livePartners().map(p=>`<option value="${esc(p.id)}" ${p.id===pp.id?"selected":""}>${esc(p.name)} (${esc(p.id)})</option>`).join("")}</select></label><button id="asx">Exit to ${real}</button>`;
@@ -338,7 +342,18 @@ function readOfferForm(box){const v={};box.querySelectorAll("[data-of]").forEach
 /* ---------- offers & links ---------- */
 async function links(){
   const el=$("v-links");
-  const {data:D,error}=await sb.from("offer_destinations").select("*").order("position");
+  const [{data:D,error},{data:KR}]=await Promise.all([sb.from("offer_destinations").select("*").order("position"),sb.from("keyword_requests").select("*").eq("status","pending").order("id")]);
+  const kwMains=offers.filter(o=>o.status==="active"&&!o.parent_offer_id&&!o.owner_partner_id);
+  const kwMainOpt=v=>kwMains.map(o=>`<option value="${o.id}" ${o.id==v?"selected":""}>${o.id} · ${esc(o.name)}</option>`).join("");
+  const kwPend=(KR||[]).map(r=>{const p=partners.find(x=>x.id===r.partner_id);return `<tr data-kr="${r.id}"><td style="text-align:left"><b>“${esc(r.keyword)}”</b><br><span class="mut" style="font-size:12px">${esc(p?.name||r.partner_id)} (${esc(r.partner_id)}) · ${new Date(r.created_at).toLocaleString("en-US",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})}</span></td>
+    <td style="text-align:left"><select class="kr-p">${kwMainOpt(r.parent_offer_id)}</select></td><td style="text-align:left;white-space:nowrap">${role==="admin"?`<button class="kr-ok">Approve</button> <button class="ghost kr-no">Send back</button>`:'<span class="mut">admin approves</span>'}<span class="msg"></span></td></tr>`}).join("");
+  const kwAdmin=role==="admin"?`<div class="card" id="kwa" style="margin:8px 0 14px"><h2 style="margin:0 0 2px;font-size:18px">Make an offer from a keyword</h2>
+    <p class="mut" style="font-size:13px;margin:0 0 10px">Type a keyword. It runs on the advertiser offer it fits (picked for you, change it if needed), gets its own offer ID, and passes the keyword to the advertiser. Partners see only the offer name. Turn partners on for this under Partners › + › Keyword offers.</p>
+    <div class="bar" style="margin:0"><label style="flex:2 1 15em">Keyword<input id="ka-k" placeholder="e.g. truck accident lawyer" maxlength="60"></label>
+    <label style="flex:2 1 14em">Runs on<select id="ka-p">${kwMainOpt(null)}</select></label>
+    <label>Who can use it<select id="ka-w"><option value="">All partners</option>${livePartners().map(p=>`<option value="${esc(p.id)}">Only ${esc(p.name)} (${esc(p.id)})</option>`).join("")}</select></label>
+    <button id="ka-go">Create offer &amp; links</button></div><p class="msg" id="ka-m" style="margin:8px 0 0"></p>
+    ${kwPend?`<div style="margin-top:12px"><b style="font-size:14px">Partner keyword requests (${(KR||[]).length})</b><div class="scroll"><table style="min-width:620px;margin-top:4px"><tbody>${kwPend}</tbody></table></div></div>`:""}</div>`:(kwPend?`<div class="card"><b>Partner keyword requests</b><div class="scroll"><table><tbody>${kwPend}</tbody></table></div></div>`:"");
   if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
   const by={};(D||[]).forEach(d=>(by[d.offer_id]??=[]).push(d));
   const sel=$("lbp")?.value||partners[0]?.id||"P001";
@@ -347,7 +362,7 @@ async function links(){
   const link=(o,p)=>`${SHORT_BASE}${o}/${p}?s1={placement}&s2={campaign}&s3={ad}`;
   const row=o=>{const d=[...(by[o.id]||[])];while(d.length<4)d.push({position:d.length+1,weight:0});const ex=open.has("o"+o.id);
     const split=d.filter(x=>(x.target_offer_id||x.custom_url)&&x.weight>0).map(x=>x.custom_url?"Custom "+x.weight:(x.target_offer_id+" "+x.weight)).join(" / ");
-    let h=`<tr><td style="text-align:left;white-space:nowrap"><input type="checkbox" class="xo" data-o="${o.id}" ${XSEL.has(o.id)?"checked":""} aria-label="Select offer ${o.id}" style="margin-right:10px;vertical-align:middle"><button class="plus" data-o="${o.id}">${ex?"−":"+"}</button><b>${o.id}</b> · ${esc(o.name)}</td><td style="text-align:left" class="mut">${esc(split)}</td><td style="text-align:left"><code>${esc(link(o.id,sel))}</code> <button class="ghost cp" data-u="${esc(link(o.id,sel))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`;
+    let h=`<tr><td style="text-align:left;white-space:nowrap"><input type="checkbox" class="xo" data-o="${o.id}" ${XSEL.has(o.id)?"checked":""} aria-label="Select offer ${o.id}" style="margin-right:10px;vertical-align:middle"><button class="plus" data-o="${o.id}">${ex?"−":"+"}</button><b>${o.id}</b>${o.keyword?`<span class="kwtag" title="Keyword “${esc(o.keyword)}” on offer ${o.parent_offer_id}${o.owner_partner_id?" · only "+esc(o.owner_partner_id):" · all partners"}">KW${o.owner_partner_id?" · "+esc(o.owner_partner_id):""}</span>`:""} · ${esc(o.name)}</td><td style="text-align:left" class="mut">${esc(split)}</td><td style="text-align:left"><code>${esc(link(o.id,sel))}</code> <button class="ghost cp" data-u="${esc(link(o.id,sel))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`;
     if(ex)h+=`<tr class="sub"><td colspan="3" style="text-align:left;padding-left:44px"><div class="card" data-oid="${o.id}" style="margin:6px 0;background:var(--bg)">
       <div class="bar" style="margin:0 0 6px"><label>Advertiser<select class="oa">${advertisers.map(a=>`<option value="${esc(a.id)}" ${a.id===o.advertiser_id?"selected":""}>${esc(a.name)} (${esc(a.id)})</option>`).join("")}</select></label></div>${role==="admin"?`<div class="paybar" style="margin:0 0 10px"><b>Destination</b> <span class="mut" style="font-size:13px">the advertiser link our redirect sends to</span><br><code style="word-break:break-all">${esc(o.base_url||"—")}</code> <button class="ghost tr-go" style="min-height:30px;padding:3px 10px">Trace to final URL</button><div class="tr-out" style="font-size:13px"></div></div><details class="od" ${open.has("od"+o.id)?"open":""} style="margin:0 0 12px"><summary style="cursor:pointer;font-weight:600">Offer details <span class="mut" style="font-weight:400;font-size:13px">${esc([o.category,o.payout,o.geos].filter(Boolean).join(" · ")||"name, URL, payout, rules")}</span></summary><div class="odf" style="margin-top:8px">${offerForm(o,false)}<div class="bar"><button class="od-sv">Save details</button><span class="msg od-m"></span></div></div></details>`:""}<b>Where offer ${o.id} sends traffic</b> <span class="mut" style="font-size:13px">up to 4 destinations; % are shares of clicks. Row 1 is the main offer and takes whatever the others don't. Admins only: partners never see this.</span>
       ${d.map(x=>`<div class="dest" data-pos="${x.position}"><b>${x.position}</b><select class="dt"><option value="">— none —</option>${oopt(x.target_offer_id)}<option value="url" ${x.custom_url?"selected":""}>Custom URL…</option></select><input class="du" placeholder="https://… use {click_id} {partner_id} {s1}" value="${esc(x.custom_url||"")}" ${x.custom_url?"":"hidden"}><input class="dk" placeholder="keywords (optional)" value="${esc(x.kw||"")}" ${x.custom_url?"hidden":""}><label style="display:flex;gap:4px;align-items:center;font-size:13px"><input class="dw num" type="number" min="0" max="100" value="${x.weight||0}" ${x.position===1?'readonly title="Auto: 100% minus the other rows"':""}>%</label>
@@ -356,9 +371,25 @@ async function links(){
     return h};
   el.innerHTML=`<h1>Offers &amp; links</h1><p class="mut">Every partner link is <code>${esc(SHORT_BASE)}{offer ID}/{partner ID}</code>. Partners add <code>?s1=…</code> through <code>s5</code>. Press + on an offer to change where it sends traffic: rotate up to 4 destinations, split by %, or point to any URL.</p>
   ${role==="admin"?(open.has("newoffer")?`<div class="card" id="nof" style="margin:8px 0 14px"><h2 style="margin:0 0 4px;font-size:18px">New offer</h2><p class="mut" style="font-size:13px;margin:0 0 10px">It gets the next offer ID and every partner's tracking link right away. Partners only ever see the offer name.</p>${offerForm(null,true)}<div class="bar"><button id="nof-sv">Create offer</button><button class="ghost" id="nof-x">Cancel</button><span class="msg" id="nof-m"></span></div></div>`:`<div class="bar" style="margin:0 0 6px"><button id="nof-open">+ New offer</button></div>`):""}
-  <div class="bar"><label for="lbp">Show links for<select id="lbp">${popt}</select></label><span class="sp"></span><button id="xexp">Export selected to sheet</button><button class="ghost" id="xcpy">Copy selected</button><span class="msg" id="xmsg"></span></div>
+  ${kwAdmin}<div class="bar"><label for="lbp">Show links for<select id="lbp">${popt}</select></label><span class="sp"></span><button id="xexp">Export selected to sheet</button><button class="ghost" id="xcpy">Copy selected</button><span class="msg" id="xmsg"></span></div>
   <div class="scroll"><table style="min-width:900px"><thead><tr><th style="text-align:left"><label style="display:inline-flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="xall"> Check all</label> &nbsp; Offer</th><th style="text-align:left">Sends to (offer %)</th><th style="text-align:left">Tracking link for this partner</th></tr></thead><tbody>${offers.map(row).join("")}</tbody></table></div>`;
   $("lbp").onchange=links;
+  if($("ka-go")){let picked=false;$("ka-p").onchange=()=>picked=true;
+    $("ka-k").oninput=()=>{if(picked)return;const b=kwSuggest($("ka-k").value,kwMains);if(b)$("ka-p").value=b.id};
+    $("ka-k").onkeydown=e=>{if(e.key==="Enter")$("ka-go").click()};
+    $("ka-go").onclick=async()=>{const m=$("ka-m"),b=$("ka-go"),k=$("ka-k").value.trim();if(k.length<3){m.textContent="Type a keyword first.";return}
+      b.disabled=true;m.className="msg";m.textContent="Creating…";const w=$("ka-w").value||null;
+      const {data:r,error:e}=await sb.rpc("admin_create_keyword_offer",{p_keyword:k,p_parent:+$("ka-p").value,p_partner:w});b.disabled=false;
+      if(e){m.className="msg err";m.textContent=e.message;return}
+      const o=(await sb.from("offers").select("*").eq("id",r.offer_id).single()).data;if(o){const i=offers.findIndex(x=>x.id===o.id);i>=0?offers[i]=o:offers.push(o);offers.sort((a,c)=>a.id-c.id)}
+      const pid=w||sel;XSEL.add(r.offer_id);if(w)$("lbp").value=w;
+      await links();const mm=$("ka-m");const u=`${SHORT_BASE}${r.offer_id}/${pid}?s1={placement}&s2={campaign}&s3={ad}`;
+      mm.innerHTML=`<b class="net">✓ Offer ${r.offer_id} · ${esc(r.name)} is live</b> for ${w?"only "+esc(w):"every partner"}. Link for ${esc(pid)}: <code style="word-break:break-all">${esc(u)}</code> ${copyBtn(u,"Copy")}`;wireCopy(mm)}}
+  el.querySelectorAll("tr[data-kr]").forEach(tr=>{const id=+tr.dataset.kr,msg=tr.querySelector(".msg");if(!tr.querySelector(".kr-ok"))return;
+    tr.querySelector(".kr-ok").onclick=async()=>{msg.textContent=" Approving…";const {data:r,error:e}=await sb.rpc("admin_review_keyword_request",{p_req:id,p_approve:true,p_parent:+tr.querySelector(".kr-p").value,p_note:null});
+      if(e){msg.textContent=" "+e.message;return}const o=(await sb.from("offers").select("*").eq("id",r.offer_id).single()).data;if(o&&!offers.some(x=>x.id===o.id)){offers.push(o);offers.sort((a,c)=>a.id-c.id)}links()};
+    tr.querySelector(".kr-no").onclick=async()=>{const note=prompt("Why? (the partner gets this by email)","");if(note===null)return;msg.textContent=" Sending…";
+      const {error:e}=await sb.rpc("admin_review_keyword_request",{p_req:id,p_approve:false,p_parent:null,p_note:note});if(e){msg.textContent=" "+e.message;return}links()}});
   if($("nof-open"))$("nof-open").onclick=()=>{open.add("newoffer");links()};
   if($("nof-x"))$("nof-x").onclick=()=>{open.delete("newoffer");links()};
   if($("nof-sv"))$("nof-sv").onclick=async()=>{const m=$("nof-m"),b=$("nof-sv");const r=readOfferForm($("nof"));if(r.err){m.textContent=r.err;return}
@@ -495,7 +526,7 @@ async function partnersView(){await loadPartners();const el=$("v-partners");
       <label>Pay by<select class="e-pb"><option value="revshare" ${p.pay_model!=="cpc"?"selected":""}>Revenue share</option><option value="cpc" ${p.pay_model==="cpc"?"selected":""}>CPC (per click)</option></select></label>
       <label class="e-cpcw" ${p.pay_model==="cpc"?"":"hidden"}>CPC $ per click<input class="e-cpc num" type="number" min="0" max="9" step="0.005" value="${p.cpc_rate??""}" placeholder="0.03"><span class="mut" style="font-weight:400">paid on every credited click</span></label>
       <label class="e-rsw" ${p.pay_model==="cpc"?"hidden":""}>Partner payout %<input class="e-m num" type="number" min="0" max="100" value="${p.margin_pct==null?"":100-p.margin_pct}" placeholder="${100-DEFM}"><span class="mut e-keep" style="font-weight:400">we keep ${mOf(p)}%</span></label>
-      ${role==="admin"?`<label style="display:flex;gap:6px;align-items:center;flex-direction:row"><input type="checkbox" class="e-cu" ${p.can_manage_units?"checked":""} style="min-height:0"> Can edit own ad units ${ib("canunits")}</label>`:""}
+      ${role==="admin"?`<label style="display:flex;gap:6px;align-items:center;flex-direction:row"><input type="checkbox" class="e-cu" ${p.can_manage_units?"checked":""} style="min-height:0"> Can edit own ad units ${ib("canunits")}</label><label>Keyword offers ${ib("kwoffers")}<select class="e-kw"><option value="off" ${(p.kw_offers||"off")==="off"?"selected":""}>Off</option><option value="approval" ${p.kw_offers==="approval"?"selected":""}>On · needs approval</option><option value="instant" ${p.kw_offers==="instant"?"selected":""}>On · instant</option></select></label>`:""}
       <label>Scrub % (whole account)<input class="e-sc num" type="number" min="0" max="100" step="0.5" value="${p.scrub_pct??""}" placeholder="0"></label>
       ${role==="admin"?`<label>Account manager${amSel('class="e-a"',p.account_manager)}</label>`:""}
       <label>Payout method<input class="e-pm" value="${esc(p.payout_method||"")}" placeholder="ACH, wire, PayPal"></label>
@@ -524,7 +555,7 @@ async function partnersView(){await loadPartners();const el=$("v-partners");
     const npid=$("pi").value.trim().toUpperCase(),wantInv=email&&$("pinv").checked;await loadPartners();await partnersView();$("pmsg").textContent=wantInv?"Added. Review the invite and press Send.":"Added.";if(wantInv)invite(email,npid)};
   el.querySelectorAll("[data-pp]").forEach(b=>b.onclick=()=>{const k="p"+b.dataset.pp;open.has(k)?open.delete(k):open.add(k);partnersView()});
   el.querySelectorAll(".card[data-pe]").forEach(c=>{const id=c.dataset.pe,msg=c.querySelector(".msg"),q=k=>c.querySelector(k);
-    q(".e-save").onclick=async()=>{const u={name:q(".e-n").value.trim(),company:q(".e-c").value.trim()||null,email:q(".e-e").value.trim().toLowerCase()||null,pay_model:q(".e-pb").value,cpc_rate:q(".e-cpc").value===""?null:Math.max(0,+q(".e-cpc").value),margin_pct:marginFrom(q(".e-m").value),scrub_pct:q(".e-sc").value===""?null:Math.min(100,Math.max(0,+q(".e-sc").value)),payout_method:q(".e-pm").value.trim()||null,notes:q(".e-no").value.trim()||null};if(q(".e-a"))u.account_manager=q(".e-a").value||null;if(q(".e-cu"))u.can_manage_units=q(".e-cu").checked;
+    q(".e-save").onclick=async()=>{const u={name:q(".e-n").value.trim(),company:q(".e-c").value.trim()||null,email:q(".e-e").value.trim().toLowerCase()||null,pay_model:q(".e-pb").value,cpc_rate:q(".e-cpc").value===""?null:Math.max(0,+q(".e-cpc").value),margin_pct:marginFrom(q(".e-m").value),scrub_pct:q(".e-sc").value===""?null:Math.min(100,Math.max(0,+q(".e-sc").value)),payout_method:q(".e-pm").value.trim()||null,notes:q(".e-no").value.trim()||null};if(q(".e-a"))u.account_manager=q(".e-a").value||null;if(q(".e-cu"))u.can_manage_units=q(".e-cu").checked;if(q(".e-kw"))u.kw_offers=q(".e-kw").value;
       if(u.pay_model==="cpc"&&!(u.cpc_rate>0)){msg.textContent="Enter the CPC $ per click (e.g. 0.03).";return}
       msg.textContent="Saving…";const r=await sb.from("partners").update(u).eq("id",id);if(r.error){msg.textContent=r.error.message;return}
       const want=[...c.querySelectorAll(".e-sr")].map(x=>{const sp=x.querySelector(".e-sp").value,pm=x.querySelector(".e-opm").value,cr=x.querySelector(".e-ocr").value;const oid=+x.querySelector(".e-so").value,prev=SCRUB.find(o=>o.partner_id===id&&o.offer_id===oid);return {partner_id:id,offer_id:oid,scrub_pct:sp===""?null:Math.min(100,Math.max(0,+sp)),pay_model:pm||null,cpc_rate:pm==="cpc"&&cr!==""?Math.max(0,+cr):null,margin_pct:pm==="cpc"?null:(prev?.margin_pct??null)}}).filter(w=>w.scrub_pct!=null||w.pay_model||w.margin_pct!=null);
@@ -697,9 +728,31 @@ function termsGate(){const el=$("v-report");el.hidden=false;
 async function myLinks(){const el=$("v-mylinks");const {data,error}=AS?{data:asOffers(),error:null}:await sb.rpc("my_offers");
   if(error){el.innerHTML=`<p class="err">${esc(error.message)}</p>`;return}
   const L=o=>`${SHORT_BASE}${o}/${ME.id}?s1={placement}&s2={campaign}&s3={ad}`;
-  el.innerHTML=`<h1>Your tracking links</h1><p class="mut">Use these links in your ads. Replace {placement}, {campaign} and {ad} with your own sub IDs (s1 to s5), or remove them. Results by s1 show in My earnings.</p>
-  <div class="scroll"><table style="min-width:640px"><thead><tr><th>Offer</th><th style="text-align:left">Your link</th></tr></thead><tbody>${(data||[]).map(o=>`<tr><td><b>${o.id}</b> · ${esc(o.name)}</td><td style="text-align:left"><code>${esc(L(o.id))}</code> <button class="ghost cp" data-u="${esc(L(o.id))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`).join("")||'<tr><td colspan="2" class="mut">No active offers right now.</td></tr>'}</tbody></table></div>`;
-  el.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.u);b.textContent="Copied";logA("links.copy",null,{url:b.dataset.u})}catch(e){b.textContent="Select it"}});}
+  const all=data||[],mains=all.filter(o=>!o.parent_offer_id),kwo=all.filter(o=>o.parent_offer_id);
+  const can=(ME.kw_offers||"off")!=="off";
+  const reqs=can?((await sb.rpc("my_keyword_requests",{p_as:AS||null})).data||[]).filter(r=>r.status!=="approved"):[];
+  const tr=o=>`<tr><td><b>${o.id}</b> · ${esc(o.name)}${o.keyword?`<br><span class="mut" style="font-size:12px">keyword “${esc(o.keyword)}” · on ${esc(all.find(x=>x.id===o.parent_offer_id)?.name||"offer "+o.parent_offer_id)}</span>`:""}</td><td style="text-align:left"><code>${esc(L(o.id))}</code> <button class="ghost cp" data-u="${esc(L(o.id))}" style="min-height:30px;padding:3px 10px">Copy</button></td></tr>`;
+  const kwCard=can?`<div class="card" id="kwc" style="margin:10px 0 16px"><h2 style="margin:0 0 2px;font-size:20px">Make an offer from a keyword</h2>
+    <p class="mut" style="font-size:13px;margin:0 0 10px">Type the keyword you want to run. We match it to the right offer and ${ME.kw_offers==="instant"?"your link is ready in seconds":"send it for a quick approval, then email you the link"}.</p>
+    <div class="bar" style="margin:0"><label style="flex:2 1 16em">Keyword<input id="kw-k" placeholder="e.g. truck accident lawyer" maxlength="60" ${AS?"disabled":""}></label>
+    <label style="flex:2 1 14em">Runs on<select id="kw-p" ${AS?"disabled":""}>${mains.map(o=>`<option value="${o.id}">${o.id} · ${esc(o.name)}</option>`).join("")}</select></label>
+    <button id="kw-go" ${AS?"disabled":""}>${ME.kw_offers==="instant"?"Create my link":"Request it"}</button></div>
+    <p class="msg" id="kw-m" style="margin:8px 0 0"></p><div id="kw-out"></div>
+    ${reqs.length?`<div style="margin-top:10px"><b style="font-size:14px">Your keyword requests</b><ul style="margin:4px 0 0;padding-left:18px">${reqs.map(r=>`<li><b>“${esc(r.keyword)}”</b> on ${esc(r.parent_name)} · ${r.status==="pending"?'<span class="mut">waiting for approval</span>':r.status==="rejected"?`<span style="color:var(--red)">not approved</span>${r.admin_note?` <span class="mut">(${esc(r.admin_note)})</span>`:""}`:esc(r.status)}</li>`).join("")}</ul></div>`:""}</div>`:"";
+  el.innerHTML=`<h1>Your tracking links</h1><p class="mut">Use these links in your ads. Replace {placement}, {campaign} and {ad} with your own sub IDs (s1 to s5), or remove them. Results by s1 show in My earnings.</p>${kwCard}
+  <div class="scroll"><table style="min-width:640px"><thead><tr><th>Offer</th><th style="text-align:left">Your link</th></tr></thead><tbody>${[...kwo.slice().reverse(),...mains].map(tr).join("")||'<tr><td colspan="2" class="mut">No active offers right now.</td></tr>'}</tbody></table></div>`;
+  const wire=root=>root.querySelectorAll(".cp").forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(b.dataset.u);b.textContent="Copied";logA("links.copy",null,{url:b.dataset.u})}catch(e){b.textContent="Select it"}});wire(el);
+  if(can&&!AS){let picked=false;$("kw-p").onchange=()=>picked=true;
+    $("kw-k").oninput=()=>{if(picked)return;const b=kwSuggest($("kw-k").value,mains.map(o=>offers.find(x=>x.id===o.id)||o));if(b)$("kw-p").value=b.id};
+    $("kw-k").onkeydown=e=>{if(e.key==="Enter")$("kw-go").click()};
+    $("kw-go").onclick=async()=>{const m=$("kw-m"),b=$("kw-go"),k=$("kw-k").value.trim();if(k.length<3){m.textContent="Type a keyword first.";return}
+      b.disabled=true;m.textContent="Working…";$("kw-out").innerHTML="";
+      const {data:r,error:e}=await sb.rpc("partner_keyword_offer",{p_keyword:k,p_parent:+$("kw-p").value});b.disabled=false;
+      if(e){m.textContent=e.message;m.className="msg err";return}m.className="msg";
+      if(r.status==="live"){const u=L(r.offer_id);m.innerHTML=`<b class="net">✓ ${r.existing?"You already have this one.":"Live now."}</b> Offer ${r.offer_id} · ${esc(r.name)}. Send traffic to:`;
+        $("kw-out").innerHTML=`<p style="margin:4px 0"><code style="word-break:break-all">${esc(u)}</code> <button class="ghost cp" data-u="${esc(u)}" style="min-height:30px;padding:3px 10px">Copy</button></p>`;wire($("kw-out"));$("kw-k").value="";picked=false}
+      else m.innerHTML=r.existing?`Already waiting for approval: “${esc(r.keyword)}”. We'll email you the link.`:`<b>Sent for approval:</b> “${esc(r.keyword)}”. We'll email you the link as soon as it's approved, usually within a few hours.`}}
+}
 async function mine(){return report()}
 
 /* ---------- margin planner: what each partner earns per click, and what we keep ---------- */
@@ -963,6 +1016,7 @@ const UOPEN=new Set();
 /* ---- little "i" help boxes ---- */
 const HELP={
  how:["How ad units work","<ul><li><b>Page</b> = one box of ad tiles. Make one page and use it many places.</li><li><b>Spots 1–6</b> = the tiles on the page. Each unit rotates one or more <b>ads</b>.</li><li><b>Ad</b> = the words + icon on a tile, pointing to one offer.</li><li>A visitor taps a tile → it goes through our tracking link → the offer pays us → the partner gets their payout.</li></ul>"],
+ kwoffers:["Keyword offers","Lets this partner type a keyword in My links and get their own offer + tracking link for it. Needs approval: you and Jimmy get an email with a one-tap Approve link, and the partner is emailed their link once approved. Instant: the link is live right away and you get an FYI email. Their keyword offers are private to them and run on the advertiser offer the keyword fits."],
  canunits:["Can edit own ad units","When on, this partner can build and change their own ad-unit pages (message on top, layouts, categories, rotation). Every change is a request: it only goes live after an admin approves it under Offers › Ad units."],
  newpage:["+ New page","Makes a new box of ad tiles with Spots 1–6 ready to fill. Give it a name you'll recognize (e.g. \"Solar thank-you page\"). Then open each unit, add ads, and turn on the layouts you want."],
  optimize:["Run auto-optimize now","Auto-optimize already runs <b>every hour</b> on its own. This button just runs it right now.<ul><li>Sends most traffic to the ads making the most money per 1,000 views.</li><li>Keeps testing the rest.</li><li>Pauses ads that keep losing (you'll see \"auto paused\" and why).</li></ul>Only affects units set to <b>Auto-optimize</b>."],
